@@ -98,6 +98,9 @@ class MegaMain_Admin
         if (isset($_GET['megamain-embed'])) {
             return false;
         }
+        if (MegaMain_Builders::is_editor_request()) {
+            return false;
+        }
         if (defined('IFRAME_REQUEST') && IFRAME_REQUEST) {
             return false;
         }
@@ -186,6 +189,7 @@ class MegaMain_Admin
             'route' => MegaMain_Menu::current_route(),
             'menu' => MegaMain_Menu::remember(),
             'shell' => MegaMain_Plugin::shell(),
+            'pageBuilder' => MegaMain_Builders::payload(),
             'user' => array(
                 'id' => (int) $user->ID,
                 'name' => $user->display_name,

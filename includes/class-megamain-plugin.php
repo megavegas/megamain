@@ -59,6 +59,7 @@ class MegaMain_Plugin
             'header_user' => '1',
             'show_version' => '1',
             'jalali' => '1',
+            'page_builder' => 'auto',
         ) + MegaMain_Look::defaults();
     }
 

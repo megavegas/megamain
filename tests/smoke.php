@@ -41,6 +41,8 @@ megamain_assert(strpos($app, 'بروزرسانی') !== false, 'updates ui');
 megamain_assert(strpos($app, 'تنظیمات پوسته ادمین') !== false, 'megamain settings ui');
 megamain_assert(strpos($app, 'حالت منو') !== false && strpos($app, 'رنگ اصلی') !== false, 'shell settings tabs');
 megamain_assert(strpos($app, 'تم رنگی') !== false && strpos($app, 'پس‌زمینه دکمه اصلی') !== false, 'detailed look settings');
+megamain_assert(strpos($app, 'استفاده از صفحه ساز') !== false && strpos($app, 'صفحه ساز اصلی') !== false, 'page builder settings');
+megamain_assert(is_readable($root . '/includes/class-megamain-builders.php'), 'page builder core');
 $ui = file_get_contents($root . '/assets/js/ui.js');
 megamain_assert(strpos($ui, 'ColorPicker') !== false && strpos($ui, 'SAMPLE_COLORS') !== false, 'professional color picker');
 $pluginPhp = file_get_contents($root . '/includes/class-megamain-plugin.php');

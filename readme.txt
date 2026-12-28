@@ -4,7 +4,7 @@ Tags: admin, dashboard, react, tailadmin, rest-api
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. پیشخوان را باز کنید.
 
 == Changelog ==
+
+= 1.6.0 =
+* صفحه ساز اصلی در تنظیمات پوسته انتخاب می‌شود و برگه با دکمه استفاده از صفحه ساز باز می‌شود
 
 = 1.5.1 =
 * ظاهر پوسته جزءبه‌جزء شد: تم رنگی، کالرپیکر، رنگ اصلی، پس‌زمینه، لینک، دکمه، کادر و گردی

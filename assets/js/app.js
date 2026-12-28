@@ -762,6 +762,10 @@
         var formRef = useRef(form);
         formRef.current = form;
         var megao = !!(boot.editor && boot.editor.megao) || !!(window.MegaMainEditor && window.MegaMainEditor.megao);
+        var _g = useState((boot.pageBuilder && boot.pageBuilder.id) || 'none'), builderId = _g[0], setBuilderId = _g[1];
+        var _h = useState((boot.pageBuilder && boot.pageBuilder.label) || ''), builderLabel = _h[0], setBuilderLabel = _h[1];
+        var _i = useState(''), builderUrl = _i[0], setBuilderUrl = _i[1];
+        var useBuilder = type === 'page' && builderId && builderId !== 'none';
 
         function pullEditors(current) {
             var next = Object.assign({}, current, { seo: Object.assign({}, current.seo || emptySeo()) });
@@ -802,6 +806,11 @@
                     comment_status: res.comment_status || 'open',
                     seo: Object.assign(emptySeo(), res.seo || {})
                 });
+                if (res.builder) {
+                    setBuilderId(res.builder.id || 'none');
+                    setBuilderLabel(res.builder.label || '');
+                    setBuilderUrl(res.builder.url || '');
+                }
                 setReady(true);
             }).catch(function (e) { setErr(e.message); setReady(true); });
         }, [id]);
@@ -817,14 +826,23 @@
             }, 30);
         }
 
-        function save(nextStatus) {
+        function save(nextStatus, openBuilder) {
             var payload = pullEditors(formRef.current);
             payload.status = nextStatus || payload.status;
             payload.type = payload.type || type;
+            if (useBuilder) {
+                payload.keep_content = '1';
+                delete payload.content;
+            }
             setForm(payload);
             var req = id ? Api.post('posts/' + id, payload) : Api.post('posts', payload);
             req.then(function (res) {
                 props.notify('ذخیره شد');
+                var nextUrl = res.builder && res.builder.url ? res.builder.url : builderUrl;
+                if (openBuilder && nextUrl) {
+                    window.location.href = Api.sameOrigin(nextUrl);
+                    return;
+                }
                 if (!id) props.go(Api.sameOrigin(res.edit), { screen: 'editor', id: res.id, post_type: res.type || type });
             }).catch(function (e) { setErr(e.message); });
         }
@@ -854,7 +872,12 @@
                 <div className="mm-card mm-form">
                     <div className="mm-form" style=${{ display: tab === 'content' ? 'grid' : 'none' }}>
                         <label>عنوان<input className="mm-input" value=${form.title} onInput=${function (e) { setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
-                        <label>متن<${TinyBox} id="mm-content" value=${form.content} height=${420} ready=${ready} active=${tab === 'content'} /></label>
+                        ${useBuilder ? html`
+                            <div className="mm-builder-box">
+                                <div className="mm-hint">محتوای این برگه با ${builderLabel || 'صفحه ساز'} ویرایش می‌شود. تب‌های سئو و نمایش همین‌جا می‌مانند.</div>
+                                <button type="button" className="mm-btn mm-btn-primary" onClick=${function () { save(form.status || 'draft', true); }}>استفاده از صفحه ساز</button>
+                            </div>
+                        ` : html`<label>متن<${TinyBox} id="mm-content" value=${form.content} height=${420} ready=${ready} active=${tab === 'content'} /></label>`}
                         <label>چکیده<${TinyBox} id="mm-excerpt" value=${form.excerpt} height=${160} ready=${ready} active=${tab === 'content'} compact=${true} /></label>
                     </div>
                     <div className="mm-form" style=${{ display: tab === 'seo' ? 'grid' : 'none' }}>
@@ -1346,6 +1369,10 @@
                                 { value: 'ltr', label: 'چپ به راست' }
                             ]} onChange=${function (v) { set('direction', v); }} />
                         </label>
+                        <label>صفحه ساز اصلی
+                            <${UI.SearchSelect} value=${form.page_builder || 'auto'} options=${form.builder_choices || [{ value: 'auto', label: 'خودکار' }, { value: 'none', label: 'ویرایشگر متن مگامین' }]} onChange=${function (v) { set('page_builder', v); }} />
+                        </label>
+                        <div className="mm-hint">برگه با صفحه ساز اصلی باز می‌شود. اگر خودکار باشد و MegaPB فعال باشد همان استفاده می‌شود، وگرنه Elementor.</div>
                         <div className="mm-hint">قلم فارسی ایران‌سنس است، عنوان انگلیسی Impact و متن انگلیسی Arial. آیکون‌ها فقط Font Awesome Light هستند.</div>
                         <button className="mm-btn mm-btn-primary" onClick=${function () {
                             Api.post('settings', form).then(function () { props.notify('تنظیمات پوسته ذخیره شد'); window.location.reload(); }).catch(function (e) { setErr(e.message); });

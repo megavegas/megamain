@@ -223,6 +223,7 @@ class MegaMain_Rest
         $payload['slug'] = $post->post_name;
         $payload['comment_status'] = $post->comment_status;
         $payload['seo'] = $this->seo_payload($post->ID);
+        $payload['builder'] = MegaMain_Builders::payload($post->ID);
         return rest_ensure_response($payload);
     }
 
@@ -252,11 +253,17 @@ class MegaMain_Rest
 
         $data = array(
             'post_title' => $title,
-            'post_content' => wp_kses_post($content),
             'post_excerpt' => wp_kses_post($excerpt),
             'post_status' => $status,
             'post_type' => $type ? $type : 'post',
         );
+        $keep_content = $request->get_param('keep_content');
+        $builder_page = MegaMain_Builders::uses_builder_for_page($type) && ($keep_content === '1' || $keep_content === 1 || $keep_content === true);
+        if (!$builder_page) {
+            $data['post_content'] = wp_kses_post($content);
+        } elseif (!$id) {
+            $data['post_content'] = '';
+        }
         $jalali = (string) $request->get_param('date');
         if ($jalali !== '') {
             $mysql = MegaMain_Plugin::input_to_mysql($jalali, current_time('H:i:s'));
@@ -297,6 +304,7 @@ class MegaMain_Rest
         $payload['slug'] = $post->post_name;
         $payload['comment_status'] = $post->comment_status;
         $payload['seo'] = $this->seo_payload($post->ID);
+        $payload['builder'] = MegaMain_Builders::payload($post->ID);
         return rest_ensure_response($payload);
     }
 
@@ -667,6 +675,8 @@ class MegaMain_Rest
             'header_user' => $plugin['header_user'],
             'show_version' => $plugin['show_version'],
             'jalali' => $plugin['jalali'],
+            'page_builder' => isset($plugin['page_builder']) ? $plugin['page_builder'] : 'auto',
+            'builder_choices' => MegaMain_Builders::choices(),
             'theme_presets' => MegaMain_Look::presets(),
             'siteurl' => get_option('siteurl'),
             'home' => get_option('home'),
@@ -985,6 +995,9 @@ class MegaMain_Rest
         }
         if ($request->get_param('menu_mode') !== null) {
             $plugin['menu_mode'] = MegaMain_Plugin::choice($request->get_param('menu_mode'), array('offcanvas', 'pinned'), $defaults['menu_mode']);
+        }
+        if ($request->get_param('page_builder') !== null) {
+            $plugin['page_builder'] = MegaMain_Plugin::choice($request->get_param('page_builder'), MegaMain_Builders::allowed(), 'auto');
         }
         foreach (array('menu_search', 'menu_icons', 'header_updates', 'header_site', 'header_theme', 'header_user', 'show_version', 'jalali') as $flag_key) {
             if ($request->get_param($flag_key) !== null) {

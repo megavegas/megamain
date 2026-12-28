@@ -569,6 +569,14 @@ html.dark .mm-media-item img {
     align-items: center;
     gap: 8px;
 }
+.mm-builder-box {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border: var(--mm-border-w) solid var(--mm-line);
+    border-radius: var(--mm-radius-input);
+    background: var(--mm-bg);
+}
 .mm-look-section { display: grid; gap: 12px; padding-top: 6px; }
 .mm-look-section h3 { margin: 8px 0 0; }
 .mm-presets {

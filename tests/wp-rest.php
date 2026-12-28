@@ -104,6 +104,27 @@ list($status, $settings) = megamain_rest('GET', '/megamain/v1/settings');
 megamain_live_assert($status === 200 && isset($settings['blogname']), 'settings get');
 megamain_live_assert(!empty($settings['brand_color']) && !empty($settings['menu_mode']), 'admin shell settings');
 megamain_live_assert(!empty($settings['light_link']) && !empty($settings['theme_presets']) && isset($settings['radius_btn']), 'detailed look settings');
+megamain_live_assert(isset($settings['page_builder']) && !empty($settings['builder_choices']), 'page builder setting');
+$page_id = wp_insert_post(array(
+    'post_title' => 'برگه صفحه ساز',
+    'post_content' => 'محتوای صفحه ساز',
+    'post_status' => 'draft',
+    'post_type' => 'page',
+));
+if ($page_id && !is_wp_error($page_id)) {
+    list($status, $kept) = megamain_rest('POST', '/megamain/v1/posts/' . $page_id, array(
+        'title' => 'برگه صفحه ساز',
+        'type' => 'page',
+        'status' => 'draft',
+        'keep_content' => '1',
+        'content' => '',
+    ));
+    $fresh = get_post($page_id);
+    megamain_live_assert($status === 200 && $fresh && $fresh->post_content === 'محتوای صفحه ساز', 'builder save keeps page content');
+    wp_delete_post($page_id, true);
+} else {
+    megamain_live_assert(false, 'create builder page');
+}
 $original_brand = $settings['brand_color'];
 $settings['brand_color'] = '#112233';
 list($status, $saved_settings) = megamain_rest('POST', '/megamain/v1/settings', $settings);

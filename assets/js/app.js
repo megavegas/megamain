@@ -550,7 +550,6 @@
                 <div className="mm-page-title">
                     <h1>${id ? 'ویرایش' : 'افزودن'} ${type === 'page' ? 'برگه' : 'نوشته'}</h1>
                     <div className="mm-toolbar">
-                        ${id ? html`<a className="mm-btn" href=${adminUrl('post.php', { post: id, action: 'edit', 'megamain-embed': 0 }) + '&megamain=off'}>ویرایشگر کلاسیک</a>` : null}
                         <button className="mm-btn" onClick=${function () { save('draft'); }}>پیش‌نویس</button>
                         <button className="mm-btn mm-btn-primary" onClick=${function () { save('publish'); }}>انتشار</button>
                     </div>

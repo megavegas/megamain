@@ -452,6 +452,7 @@
                 }
                 if (clean.origin !== window.location.origin) return;
                 clean.searchParams.delete('megamain-embed');
+                clean.searchParams.delete('mmretry');
                 var nextHref = clean.toString();
                 if (nextHref === window.location.href) return;
                 var next = parseRouteFrom(nextHref);

@@ -202,8 +202,11 @@ class MegaMain_Menu
         if ($file === 'themes.php') {
             return array('screen' => 'themes');
         }
-        if ($file === 'options-general.php') {
+        if ($file === 'options-general.php' || $file === 'options-writing.php' || $file === 'options-reading.php' || $file === 'options-discussion.php' || $file === 'options-media.php' || $file === 'options-permalink.php' || $file === 'options-privacy.php') {
             return array('screen' => 'settings');
+        }
+        if ($file === 'update-core.php' || $file === 'update.php') {
+            return array('screen' => 'updates');
         }
         if ($file === 'edit-tags.php') {
             $tax = isset($query['taxonomy']) ? $query['taxonomy'] : 'category';

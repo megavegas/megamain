@@ -114,9 +114,7 @@ class MegaMain_Rest
             'plugin' => MegaMain_Plugin::settings(),
             'roles' => $this->role_options(),
             'modules' => MegaMain_Modules::ids(),
-            'update' => array(
-                'current' => MegaMain_Updater::current_version(),
-            ),
+            'update' => MegaMain_Updater::status(false),
         ));
     }
 
@@ -507,7 +505,25 @@ class MegaMain_Rest
         }
         $all = get_plugins();
         $items = array();
+        $updates = get_site_transient('update_plugins');
         foreach ($all as $file => $data) {
+            $update = (is_object($updates) && !empty($updates->response[$file])) ? $updates->response[$file] : null;
+            $actions = apply_filters('plugin_action_links', array(), $file, $data, 'all');
+            $actions = apply_filters('plugin_action_links_' . $file, $actions, $file, $data, 'all');
+            $links = array();
+            if (is_array($actions)) {
+                foreach ($actions as $key => $html) {
+                    $url = '';
+                    if (preg_match('/href=[\'"]([^\'"]+)[\'"]/', (string) $html, $m)) {
+                        $url = html_entity_decode($m[1]);
+                    }
+                    $links[] = array(
+                        'id' => sanitize_key((string) $key),
+                        'label' => wp_strip_all_tags((string) $html),
+                        'url' => $url,
+                    );
+                }
+            }
             $items[] = array(
                 'file' => $file,
                 'name' => $data['Name'],
@@ -515,6 +531,8 @@ class MegaMain_Rest
                 'author' => wp_strip_all_tags($data['Author']),
                 'description' => wp_strip_all_tags($data['Description']),
                 'active' => is_plugin_active($file),
+                'update' => $update ? (string) $update->new_version : '',
+                'links' => $links,
             );
         }
         return rest_ensure_response(array('items' => $items));
@@ -548,8 +566,12 @@ class MegaMain_Rest
     {
         $themes = wp_get_themes();
         $current = get_stylesheet();
+        $updates = get_site_transient('update_themes');
         $items = array();
         foreach ($themes as $stylesheet => $theme) {
+            $update = (is_object($updates) && !empty($updates->response[$stylesheet]['new_version']))
+                ? (string) $updates->response[$stylesheet]['new_version']
+                : '';
             $items[] = array(
                 'stylesheet' => $stylesheet,
                 'name' => $theme->get('Name'),
@@ -557,6 +579,7 @@ class MegaMain_Rest
                 'author' => wp_strip_all_tags($theme->get('Author')),
                 'screenshot' => $theme->get_screenshot(),
                 'active' => $stylesheet === $current,
+                'update' => $update,
             );
         }
         return rest_ensure_response(array('items' => $items));
@@ -587,8 +610,22 @@ class MegaMain_Rest
             'default_role' => get_option('default_role'),
             'takeover' => $plugin['takeover'],
             'classic_fallback' => $plugin['classic_fallback'],
+            'auto_update' => isset($plugin['auto_update']) ? $plugin['auto_update'] : '1',
+            'disabled_modules' => isset($plugin['disabled_modules']) && is_array($plugin['disabled_modules']) ? $plugin['disabled_modules'] : array(),
             'siteurl' => get_option('siteurl'),
             'home' => get_option('home'),
+            'WPLANG' => get_option('WPLANG'),
+            'show_on_front' => get_option('show_on_front'),
+            'page_on_front' => (int) get_option('page_on_front'),
+            'page_for_posts' => (int) get_option('page_for_posts'),
+            'default_comment_status' => get_option('default_comment_status'),
+            'comment_moderation' => (int) get_option('comment_moderation'),
+            'timezone_choices' => $this->timezone_choices(),
+            'language_choices' => $this->language_choices(),
+            'page_choices' => $this->page_choices(),
+            'module_choices' => $this->module_choices(),
+            'role_choices' => $this->role_options(),
+            'version' => MegaMain_Updater::status(false),
         ));
     }
 
@@ -609,13 +646,280 @@ class MegaMain_Rest
             update_option('posts_per_page', $ppp);
         }
         update_option('users_can_register', $request->get_param('users_can_register') ? 1 : 0);
+        $role = sanitize_key((string) $request->get_param('default_role'));
+        if ($role !== '' && get_role($role)) {
+            update_option('default_role', $role);
+        }
+        $home = esc_url_raw((string) $request->get_param('home'));
+        if ($home !== '') {
+            update_option('home', $home);
+        }
+        $lang = sanitize_text_field((string) $request->get_param('WPLANG'));
+        update_option('WPLANG', $lang);
+        $date_format = sanitize_text_field((string) $request->get_param('date_format'));
+        if ($date_format !== '') {
+            update_option('date_format', $date_format);
+        }
+        $show = sanitize_key((string) $request->get_param('show_on_front'));
+        if (in_array($show, array('posts', 'page'), true)) {
+            update_option('show_on_front', $show);
+        }
+        update_option('page_on_front', (int) $request->get_param('page_on_front'));
+        update_option('page_for_posts', (int) $request->get_param('page_for_posts'));
+        $comment_status = sanitize_key((string) $request->get_param('default_comment_status'));
+        if (in_array($comment_status, array('open', 'closed'), true)) {
+            update_option('default_comment_status', $comment_status);
+        }
+        update_option('comment_moderation', $request->get_param('comment_moderation') ? 1 : 0);
 
         $plugin = MegaMain_Plugin::settings();
-        $plugin['takeover'] = $request->get_param('takeover') ? '1' : '0';
-        $plugin['classic_fallback'] = $request->get_param('classic_fallback') ? '1' : '0';
+        $plugin['takeover'] = $this->flag_on($request->get_param('takeover')) ? '1' : '0';
+        $plugin['classic_fallback'] = $this->flag_on($request->get_param('classic_fallback')) ? '1' : '0';
+        $plugin['auto_update'] = $this->flag_on($request->get_param('auto_update')) ? '1' : '0';
+        $disabled = $request->get_param('disabled_modules');
+        if (is_array($disabled)) {
+            $plugin['disabled_modules'] = array_values(array_filter(array_map('sanitize_key', $disabled)));
+        }
         update_option(MEGAMAIN_OPTION, $plugin);
 
         return $this->get_settings();
+    }
+
+    public function list_updates()
+    {
+        $this->refresh_updates(false);
+        $plugins = array();
+        $plugin_updates = get_site_transient('update_plugins');
+        if (!function_exists('get_plugins')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        foreach (get_plugins() as $file => $data) {
+            if (is_object($plugin_updates) && !empty($plugin_updates->response[$file])) {
+                $plugins[] = array(
+                    'id' => $file,
+                    'name' => $data['Name'],
+                    'current' => $data['Version'],
+                    'new' => (string) $plugin_updates->response[$file]->new_version,
+                    'type' => 'plugin',
+                );
+            }
+        }
+        $themes = array();
+        $theme_updates = get_site_transient('update_themes');
+        foreach (wp_get_themes() as $stylesheet => $theme) {
+            if (is_object($theme_updates) && !empty($theme_updates->response[$stylesheet]['new_version'])) {
+                $themes[] = array(
+                    'id' => $stylesheet,
+                    'name' => $theme->get('Name'),
+                    'current' => $theme->get('Version'),
+                    'new' => (string) $theme_updates->response[$stylesheet]['new_version'],
+                    'type' => 'theme',
+                );
+            }
+        }
+        $core = array();
+        $core_updates = get_site_transient('update_core');
+        if (is_object($core_updates) && !empty($core_updates->updates[0]) && isset($core_updates->updates[0]->response) && $core_updates->updates[0]->response === 'upgrade') {
+            $core[] = array(
+                'id' => 'core',
+                'name' => 'وردپرس',
+                'current' => get_bloginfo('version'),
+                'new' => (string) $core_updates->updates[0]->current,
+                'type' => 'core',
+            );
+        }
+        $megamain = MegaMain_Updater::status(false);
+        return rest_ensure_response(array(
+            'megamain' => $megamain,
+            'core' => $core,
+            'plugins' => $plugins,
+            'themes' => $themes,
+            'counts' => array(
+                'core' => count($core),
+                'plugins' => count($plugins),
+                'themes' => count($themes),
+                'megamain' => !empty($megamain['update_available']) ? 1 : 0,
+                'total' => count($core) + count($plugins) + count($themes) + (!empty($megamain['update_available']) ? 1 : 0),
+            ),
+        ));
+    }
+
+    public function check_updates()
+    {
+        $this->refresh_updates(true);
+        MegaMain_Updater::remote(true);
+        return $this->list_updates();
+    }
+
+    public function run_update(WP_REST_Request $request)
+    {
+        $type = sanitize_key((string) $request->get_param('type'));
+        $id = sanitize_text_field((string) $request->get_param('id'));
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/misc.php';
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+
+        if ($type === 'megamain') {
+            $ok = MegaMain_Updater::run_upgrade();
+            if (!$ok) {
+                return new WP_Error('update_failed', 'بروزرسانی مگامین انجام نشد.', array('status' => 500));
+            }
+            return rest_ensure_response(array('updated' => true, 'version' => MegaMain_Updater::current_version()));
+        }
+        if ($type === 'plugin') {
+            $file = plugin_basename($id);
+            $upgrader = new Plugin_Upgrader(new Automatic_Upgrader_Skin());
+            $result = $upgrader->upgrade($file);
+            if (is_wp_error($result) || !$result) {
+                return new WP_Error('update_failed', 'بروزرسانی افزونه انجام نشد.', array('status' => 500));
+            }
+            return rest_ensure_response(array('updated' => true, 'id' => $file));
+        }
+        if ($type === 'theme') {
+            $upgrader = new Theme_Upgrader(new Automatic_Upgrader_Skin());
+            $result = $upgrader->upgrade($id);
+            if (is_wp_error($result) || !$result) {
+                return new WP_Error('update_failed', 'بروزرسانی پوسته انجام نشد.', array('status' => 500));
+            }
+            return rest_ensure_response(array('updated' => true, 'id' => $id));
+        }
+        if ($type === 'core') {
+            $core_updates = get_site_transient('update_core');
+            if (!is_object($core_updates) || empty($core_updates->updates[0])) {
+                return new WP_Error('no_update', 'بروزرسانی وردپرس پیدا نشد.', array('status' => 404));
+            }
+            $upgrader = new Core_Upgrader(new Automatic_Upgrader_Skin());
+            $result = $upgrader->upgrade($core_updates->updates[0]);
+            if (is_wp_error($result) || !$result) {
+                return new WP_Error('update_failed', 'بروزرسانی وردپرس انجام نشد.', array('status' => 500));
+            }
+            return rest_ensure_response(array('updated' => true, 'id' => 'core'));
+        }
+        return new WP_Error('bad_type', 'نوع بروزرسانی نامعتبر است.', array('status' => 400));
+    }
+
+    public function megamain_status()
+    {
+        return rest_ensure_response(MegaMain_Updater::status(false));
+    }
+
+    public function megamain_check()
+    {
+        return rest_ensure_response(MegaMain_Updater::status(true));
+    }
+
+    public function megamain_update()
+    {
+        if (!MegaMain_Updater::has_update(true)) {
+            return rest_ensure_response(array('updated' => false, 'version' => MegaMain_Updater::status(false)));
+        }
+        $ok = MegaMain_Updater::run_upgrade();
+        if (!$ok) {
+            return new WP_Error('update_failed', 'بروزرسانی مگامین انجام نشد.', array('status' => 500));
+        }
+        return rest_ensure_response(array('updated' => true, 'version' => MegaMain_Updater::status(true)));
+    }
+
+    private function flag_on($value)
+    {
+        return $value === true || $value === 1 || $value === '1' || $value === 'true';
+    }
+
+    private function refresh_updates($force)
+    {
+        if (!function_exists('wp_update_plugins')) {
+            require_once ABSPATH . 'wp-includes/update.php';
+        }
+        if ($force) {
+            wp_version_check(array(), true);
+            wp_update_plugins();
+            wp_update_themes();
+            return;
+        }
+        wp_version_check();
+        wp_update_plugins();
+        wp_update_themes();
+    }
+
+    private function timezone_choices()
+    {
+        $items = array(array('value' => '', 'label' => 'پیش‌فرض وردپرس'));
+        foreach (timezone_identifiers_list() as $zone) {
+            $items[] = array('value' => $zone, 'label' => $zone);
+        }
+        return $items;
+    }
+
+    private function language_choices()
+    {
+        $items = array(
+            array('value' => '', 'label' => 'English (United States)'),
+            array('value' => 'en_US', 'label' => 'English (United States)'),
+        );
+        $current = (string) get_option('WPLANG');
+        if ($current !== '') {
+            $items[] = array('value' => $current, 'label' => $current);
+        }
+        if (!function_exists('get_available_languages')) {
+            require_once ABSPATH . 'wp-admin/includes/translation-install.php';
+        }
+        foreach (get_available_languages() as $lang) {
+            $items[] = array('value' => $lang, 'label' => $lang);
+        }
+        if (function_exists('wp_get_available_translations')) {
+            require_once ABSPATH . 'wp-admin/includes/translation-install.php';
+            foreach (wp_get_available_translations() as $code => $info) {
+                $items[] = array(
+                    'value' => $code,
+                    'label' => !empty($info['native_name']) ? $info['native_name'] : $code,
+                );
+            }
+        }
+        $unique = array();
+        $out = array();
+        foreach ($items as $item) {
+            if (isset($unique[$item['value']])) {
+                continue;
+            }
+            $unique[$item['value']] = true;
+            $out[] = $item;
+        }
+        return $out;
+    }
+
+    private function page_choices()
+    {
+        $items = array(array('value' => '0', 'label' => 'انتخاب نشده'));
+        $pages = get_pages(array('sort_column' => 'post_title'));
+        foreach ($pages as $page) {
+            $items[] = array('value' => (string) $page->ID, 'label' => $page->post_title);
+        }
+        return $items;
+    }
+
+    private function module_choices()
+    {
+        $items = array();
+        $dirs = glob(MEGAMAIN_DIR . 'modules/*', GLOB_ONLYDIR);
+        if (!is_array($dirs)) {
+            return $items;
+        }
+        foreach ($dirs as $dir) {
+            $manifest = $dir . '/module.json';
+            if (!is_readable($manifest)) {
+                continue;
+            }
+            $data = json_decode((string) file_get_contents($manifest), true);
+            if (!is_array($data) || empty($data['id'])) {
+                continue;
+            }
+            $items[] = array(
+                'value' => sanitize_key($data['id']),
+                'label' => !empty($data['title']) ? $data['title'] : $data['id'],
+            );
+        }
+        return $items;
     }
 
     public function list_terms(WP_REST_Request $request)

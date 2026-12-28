@@ -4,7 +4,7 @@ Tags: admin, dashboard, react, tailadmin, rest-api
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,10 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. پیشخوان را باز کنید.
 
 == Changelog ==
+
+= 1.2.0 =
+* نمایش نسخه و صفحه بروزرسانی در پیشخوان
+* تنظیمات کامل‌تر مدیر و صفحه تنظیمات مگامین
 
 = 1.1.0 =
 * ماژولار شدن هسته و قابلیت‌ها

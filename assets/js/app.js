@@ -51,7 +51,8 @@
         if (path === 'profile.php') return { screen: 'profile' };
         if (path === 'plugins.php') return { screen: 'plugins' };
         if (path === 'themes.php') return { screen: 'themes' };
-        if (path === 'options-general.php') return { screen: 'settings' };
+        if (path === 'options-general.php' || path === 'options-writing.php' || path === 'options-reading.php' || path === 'options-discussion.php' || path === 'options-media.php' || path === 'options-permalink.php' || path === 'options-privacy.php') return { screen: 'settings' };
+        if (path === 'update-core.php' || path === 'update.php') return { screen: 'updates' };
         if (path === 'edit-tags.php') return { screen: 'terms', taxonomy: q.get('taxonomy') || 'category' };
         if (path === 'admin.php' && q.get('page') === 'megamain') return { screen: 'plugin' };
         return { screen: 'classic', url: window.location.href };
@@ -69,6 +70,7 @@
         if (id.indexOf('users.php') === 0) return 'fa-users';
         if (id.indexOf('options-general.php') === 0) return 'fa-gear';
         if (id.indexOf('tools.php') === 0) return 'fa-screwdriver-wrench';
+        if (id.indexOf('update-core.php') === 0 || id.indexOf('updates') !== -1) return 'fa-arrows-rotate';
         if (id.indexOf('megamain') !== -1) return 'fa-table-layout';
         return 'fa-folder';
     }
@@ -166,7 +168,7 @@
                         <div className="mm-brand-mark">م</div>
                         <div>
                             <div>${data.site && data.site.name ? data.site.name : 'مگامین'}</div>
-                            <div className="mm-hint">TailAdmin React</div>
+                            <div className="mm-hint">مگامین ${((data.update && data.update.current) || boot.version || '')}</div>
                         </div>
                     </div>
                     <div className="mm-nav-label">منو</div>
@@ -209,6 +211,10 @@
                             ` : null}
                         </div>
                         <div className="mm-header-actions">
+                            <button className="mm-btn" onClick=${function () { go(adminUrl('update-core.php'), { screen: 'updates' }); }}>
+                                <${UI.Icon} name="fa-arrows-rotate" /> بروزرسانی
+                                ${data.update && data.update.update_available ? html`<span className="mm-badge warn">۱</span>` : null}
+                            </button>
                             <a className="mm-btn" href=${Api.sameOrigin(boot.homeUrl)} target="_blank" rel="noreferrer">مشاهده سایت</a>
                             <button className="mm-icon-btn" onClick=${function () { setDark(!dark); }}><${UI.Icon} name=${dark ? 'fa-sun' : 'fa-moon'} /></button>
                             <button className="mm-btn" onClick=${function () {
@@ -246,7 +252,9 @@
 
     function Screen(props) {
         var route = props.route || { screen: 'dashboard' };
-        if (route.screen === 'dashboard' || route.screen === 'plugin') return html`<${Dashboard} notify=${props.notify} go=${props.go} />`;
+        if (route.screen === 'dashboard') return html`<${Dashboard} notify=${props.notify} go=${props.go} />`;
+        if (route.screen === 'plugin') return html`<${MegaMainSettings} notify=${props.notify} go=${props.go} />`;
+        if (route.screen === 'updates') return html`<${Updates} notify=${props.notify} />`;
         if (route.screen === 'posts') return html`<${PostList} type="post" notify=${props.notify} go=${props.go} />`;
         if (route.screen === 'pages') return html`<${PostList} type="page" notify=${props.notify} go=${props.go} />`;
         if (route.screen === 'editor') return html`<${Editor} route=${route} notify=${props.notify} go=${props.go} />`;
@@ -570,10 +578,23 @@
                 <div className="mm-card">
                     ${filtered.map(function (p) {
                         return html`<div key=${p.file} style=${{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '12px 0', borderBottom: '1px solid var(--mm-line)' }}>
-                            <div><strong>${p.name}</strong> <${UI.Badge} status=${p.active ? 'active' : 'draft'} label=${p.active ? 'فعال' : 'غیرفعال'} /><div className="mm-hint">${p.description}</div></div>
-                            <button className="mm-btn" onClick=${function () {
-                                Api.post('plugins/toggle', { file: p.file, active: !p.active }).then(function () { props.notify('وضعیت افزونه عوض شد'); load(); }).catch(function (e) { setErr(e.message); });
-                            }}>${p.active ? 'غیرفعال' : 'فعال'}</button>
+                            <div>
+                                <strong>${p.name}</strong> <${UI.Badge} status=${p.active ? 'active' : 'draft'} label=${p.active ? 'فعال' : 'غیرفعال'} />
+                                ${p.update ? html`<${UI.Badge} status="pending" label=${'بروزرسانی ' + p.update} />` : null}
+                                <div className="mm-hint">نسخه ${p.version || '—'}${p.author ? ' · ' + p.author : ''}</div>
+                                <div className="mm-hint">${p.description}</div>
+                                ${(p.links || []).length ? html`<div className="mm-toolbar" style=${{ marginTop: '8px' }}>${(p.links || []).map(function (link) {
+                                    return link.url ? html`<a className="mm-btn" key=${link.id} href=${Api.sameOrigin(link.url)}>${link.label}</a>` : null;
+                                })}</div>` : null}
+                            </div>
+                            <div className="mm-toolbar">
+                                ${p.update ? html`<button className="mm-btn mm-btn-primary" onClick=${function () {
+                                    Api.post('updates/run', { type: 'plugin', id: p.file }).then(function () { props.notify('افزونه بروز شد'); load(); }).catch(function (e) { setErr(e.message); });
+                                }}>بروزرسانی</button>` : null}
+                                <button className="mm-btn" onClick=${function () {
+                                    Api.post('plugins/toggle', { file: p.file, active: !p.active }).then(function () { props.notify('وضعیت افزونه عوض شد'); load(); }).catch(function (e) { setErr(e.message); });
+                                }}>${p.active ? 'غیرفعال' : 'فعال'}</button>
+                            </div>
                         </div>`;
                     })}
                 </div>
@@ -595,10 +616,16 @@
                         return html`<div className="mm-card" key=${t.stylesheet}>
                             ${t.screenshot ? html`<img src=${t.screenshot} alt="" style=${{ width: '100%', borderRadius: '12px', marginBottom: '10px' }} />` : null}
                             <strong>${t.name}</strong>
-                            <div className="mm-hint">${t.author} · ${t.version}</div>
-                            ${t.active ? html`<div className="mm-badge ok" style=${{ marginTop: '10px' }}>فعال</div>` : html`<button className="mm-btn mm-btn-primary" style=${{ marginTop: '10px' }} onClick=${function () {
-                                Api.post('themes/activate', { stylesheet: t.stylesheet }).then(function () { props.notify('پوسته فعال شد'); load(); }).catch(function (e) { setErr(e.message); });
-                            }}>فعال‌سازی</button>`}
+                            <div className="mm-hint">${t.author} · نسخه ${t.version}</div>
+                            ${t.update ? html`<div className="mm-badge warn" style=${{ marginTop: '8px' }}>بروزرسانی ${t.update}</div>` : null}
+                            <div className="mm-toolbar" style=${{ marginTop: '10px' }}>
+                                ${t.active ? html`<div className="mm-badge ok">فعال</div>` : html`<button className="mm-btn mm-btn-primary" onClick=${function () {
+                                    Api.post('themes/activate', { stylesheet: t.stylesheet }).then(function () { props.notify('پوسته فعال شد'); load(); }).catch(function (e) { setErr(e.message); });
+                                }}>فعال‌سازی</button>`}
+                                ${t.update ? html`<button className="mm-btn" onClick=${function () {
+                                    Api.post('updates/run', { type: 'theme', id: t.stylesheet }).then(function () { props.notify('پوسته بروز شد'); load(); }).catch(function (e) { setErr(e.message); });
+                                }}>بروزرسانی</button>` : null}
+                            </div>
                         </div>`;
                     })}
                 </div>
@@ -622,10 +649,21 @@
                     <label>نام سایت<input className="mm-input" value=${form.blogname || ''} onInput=${function (e) { set('blogname', e.target.value); }} /></label>
                     <label>معرفی کوتاه<input className="mm-input" value=${form.blogdescription || ''} onInput=${function (e) { set('blogdescription', e.target.value); }} /></label>
                     <label>ایمیل مدیر<input className="mm-input" value=${form.admin_email || ''} onInput=${function (e) { set('admin_email', e.target.value); }} /></label>
-                    <label>منطقه زمانی<input className="mm-input" value=${form.timezone_string || ''} onInput=${function (e) { set('timezone_string', e.target.value); }} /></label>
-                    <label>تعداد نوشته در صفحه<input className="mm-input" value=${form.posts_per_page || 10} onInput=${function (e) { set('posts_per_page', e.target.value); }} /></label>
+                    <label>نشانی سایت<input className="mm-input" value=${form.home || ''} onInput=${function (e) { set('home', e.target.value); }} /></label>
                     <label>نشانی وردپرس<input className="mm-input" value=${form.siteurl || ''} readOnly /></label>
+                    <label>زبان سایت<${UI.SearchSelect} value=${form.WPLANG || ''} options=${form.language_choices || []} onChange=${function (v) { set('WPLANG', v); }} /></label>
+                    <label>منطقه زمانی<${UI.SearchSelect} value=${form.timezone_string || ''} options=${form.timezone_choices || []} onChange=${function (v) { set('timezone_string', v); }} /></label>
+                    <label>قالب تاریخ<input className="mm-input" value=${form.date_format || ''} onInput=${function (e) { set('date_format', e.target.value); }} /></label>
+                    <label>تعداد نوشته در صفحه<input className="mm-input" value=${form.posts_per_page || 10} onInput=${function (e) { set('posts_per_page', e.target.value); }} /></label>
+                    <label>نمایش صفحه اصلی<${UI.SearchSelect} value=${form.show_on_front || 'posts'} options=${[{ value: 'posts', label: 'آخرین نوشته‌ها' }, { value: 'page', label: 'یک برگه ثابت' }]} onChange=${function (v) { set('show_on_front', v); }} /></label>
+                    <label>برگه صفحه اصلی<${UI.SearchSelect} value=${String(form.page_on_front || 0)} options=${form.page_choices || []} onChange=${function (v) { set('page_on_front', v); }} /></label>
+                    <label>برگه نوشته‌ها<${UI.SearchSelect} value=${String(form.page_for_posts || 0)} options=${form.page_choices || []} onChange=${function (v) { set('page_for_posts', v); }} /></label>
+                    <label>نقش پیش‌فرض عضو تازه<${UI.SearchSelect} value=${form.default_role || 'subscriber'} options=${form.role_choices || []} onChange=${function (v) { set('default_role', v); }} /></label>
+                    <label><input type="checkbox" checked=${!!Number(form.users_can_register)} onChange=${function (e) { set('users_can_register', e.target.checked ? 1 : 0); }} /> عضویت آزاد باشد</label>
+                    <label>دیدگاه نوشته تازه<${UI.SearchSelect} value=${form.default_comment_status || 'open'} options=${[{ value: 'open', label: 'باز' }, { value: 'closed', label: 'بسته' }]} onChange=${function (v) { set('default_comment_status', v); }} /></label>
+                    <label><input type="checkbox" checked=${!!Number(form.comment_moderation)} onChange=${function (e) { set('comment_moderation', e.target.checked ? 1 : 0); }} /> دیدگاه قبل از نمایش تأیید شود</label>
                     <label><input type="checkbox" checked=${form.takeover === '1' || form.takeover === 1 || form.takeover === true} onChange=${function (e) { set('takeover', e.target.checked ? '1' : '0'); }} /> پوسته React فعال باشد</label>
+                    <label><input type="checkbox" checked=${form.auto_update === '1' || form.auto_update === 1 || form.auto_update === true} onChange=${function (e) { set('auto_update', e.target.checked ? '1' : '0'); }} /> بروزرسانی خودکار مگامین از گیت</label>
                     <button className="mm-btn mm-btn-primary" onClick=${function () {
                         Api.post('settings', form).then(function (res) { setForm(res); props.notify('تنظیمات ذخیره شد'); }).catch(function (e) { setErr(e.message); });
                     }}>ذخیره</button>
@@ -653,6 +691,103 @@
                 ${err ? html`<div className="mm-card">${err}</div>` : null}
                 <div className="mm-card">
                     <${SimpleTable} rows=${items} cols=${[{ key: 'name', label: 'نام' }, { key: 'slug', label: 'نامک' }, { key: 'count', label: 'تعداد' }]} />
+                </div>
+            </div>
+        `;
+    }
+
+    function Updates(props) {
+        var _a = useState(null), data = _a[0], setData = _a[1];
+        var _b = useState(''), err = _b[0], setErr = _b[1];
+        function load() { Api.get('updates').then(setData).catch(function (e) { setErr(e.message); }); }
+        useEffect(load, []);
+        function run(type, id) {
+            Api.post('updates/run', { type: type, id: id }).then(function () { props.notify('بروزرسانی انجام شد'); load(); }).catch(function (e) { setErr(e.message); });
+        }
+        if (err) return html`<div className="mm-card">${err}</div>`;
+        if (!data) return html`<div className="mm-card">در حال بررسی بروزرسانی‌ها…</div>`;
+        var groups = [
+            { title: 'مگامین', rows: data.megamain && data.megamain.update_available ? [{ id: 'megamain', name: 'مگامین', current: data.megamain.current, new: data.megamain.remote, type: 'megamain' }] : [] },
+            { title: 'وردپرس', rows: data.core || [] },
+            { title: 'افزونه‌ها', rows: data.plugins || [] },
+            { title: 'پوسته‌ها', rows: data.themes || [] }
+        ];
+        return html`
+            <div>
+                <div className="mm-page-title">
+                    <h1>بروزرسانی‌ها</h1>
+                    <button className="mm-btn" onClick=${function () {
+                        Api.post('updates/check', {}).then(setData).catch(function (e) { setErr(e.message); });
+                    }}>بررسی دوباره</button>
+                </div>
+                <div className="mm-card" style=${{ marginBottom: '14px' }}>
+                    <div>نسخه فعلی مگامین: ${data.megamain && data.megamain.current}</div>
+                    <div className="mm-hint">نسخه گیت: ${(data.megamain && data.megamain.remote) || 'نامشخص'}</div>
+                    <div className="mm-hint">آخرین بررسی: ${(data.megamain && data.megamain.checked_at) || '—'}</div>
+                </div>
+                ${groups.map(function (group) {
+                    return html`<div className="mm-card" style=${{ marginBottom: '14px' }} key=${group.title}>
+                        <h3>${group.title}</h3>
+                        ${group.rows.length ? group.rows.map(function (row) {
+                            return html`<div key=${row.id} style=${{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '10px 0', borderBottom: '1px solid var(--mm-line)' }}>
+                                <div><strong>${row.name}</strong><div className="mm-hint">${row.current} ← ${row.new}</div></div>
+                                <button className="mm-btn mm-btn-primary" onClick=${function () { run(row.type, row.id); }}>بروزرسانی</button>
+                            </div>`;
+                        }) : html`<div className="mm-empty">موردی برای بروزرسانی نیست</div>`}
+                    </div>`;
+                })}
+            </div>
+        `;
+    }
+
+    function MegaMainSettings(props) {
+        var _a = useState(null), form = _a[0], setForm = _a[1];
+        var _b = useState(null), status = _b[0], setStatus = _b[1];
+        var _c = useState(''), err = _c[0], setErr = _c[1];
+        useEffect(function () {
+            Api.get('settings').then(setForm).catch(function (e) { setErr(e.message); });
+            Api.get('megamain').then(setStatus).catch(function (e) { setErr(e.message); });
+        }, []);
+        if (err) return html`<div className="mm-card">${err}</div>`;
+        if (!form || !status) return html`<div className="mm-card">در حال خواندن تنظیمات مگامین…</div>`;
+        function set(key, value) { setForm(Object.assign({}, form, (function () { var n = {}; n[key] = value; return n; })())); }
+        var disabled = form.disabled_modules || [];
+        return html`
+            <div>
+                <div className="mm-page-title"><h1>تنظیمات مگامین</h1></div>
+                <div className="mm-card" style=${{ marginBottom: '14px' }}>
+                    <h3>نسخه و بروزرسانی</h3>
+                    <div>نسخه نصب‌شده: ${status.current}</div>
+                    <div className="mm-hint">نسخه گیت: ${status.remote || 'نامشخص'}</div>
+                    <div className="mm-hint">آخرین بررسی: ${status.checked_at || '—'}</div>
+                    <div className="mm-toolbar" style=${{ marginTop: '12px' }}>
+                        <button className="mm-btn" onClick=${function () {
+                            Api.post('megamain/check', {}).then(setStatus).catch(function (e) { setErr(e.message); });
+                        }}>بررسی نسخه گیت</button>
+                        ${status.update_available ? html`<button className="mm-btn mm-btn-primary" onClick=${function () {
+                            Api.post('megamain/update', {}).then(function (res) { setStatus(res.version || res); props.notify('مگامین بروز شد'); }).catch(function (e) { setErr(e.message); });
+                        }}>بروزرسانی مگامین</button>` : html`<span className="mm-badge ok">به‌روز است</span>`}
+                    </div>
+                </div>
+                <div className="mm-card mm-form">
+                    <label><input type="checkbox" checked=${form.takeover === '1' || form.takeover === 1 || form.takeover === true} onChange=${function (e) { set('takeover', e.target.checked ? '1' : '0'); }} /> پوسته React فعال باشد</label>
+                    <label><input type="checkbox" checked=${form.classic_fallback === '1' || form.classic_fallback === 1 || form.classic_fallback === true} onChange=${function (e) { set('classic_fallback', e.target.checked ? '1' : '0'); }} /> نمای کلاسیک در دسترس باشد</label>
+                    <label><input type="checkbox" checked=${form.auto_update === '1' || form.auto_update === 1 || form.auto_update === true} onChange=${function (e) { set('auto_update', e.target.checked ? '1' : '0'); }} /> بروزرسانی خودکار از گیت</label>
+                    <div>
+                        <div className="mm-hint" style=${{ marginBottom: '8px' }}>ماژول‌های فعال</div>
+                        ${(form.module_choices || []).map(function (mod) {
+                            var on = disabled.indexOf(mod.value) === -1;
+                            return html`<label key=${mod.value}><input type="checkbox" checked=${on} onChange=${function (e) {
+                                var next = disabled.slice();
+                                if (e.target.checked) next = next.filter(function (id) { return id !== mod.value; });
+                                else if (next.indexOf(mod.value) === -1) next.push(mod.value);
+                                set('disabled_modules', next);
+                            }} /> ${mod.label}</label>`;
+                        })}
+                    </div>
+                    <button className="mm-btn mm-btn-primary" onClick=${function () {
+                        Api.post('settings', form).then(function (res) { setForm(res); props.notify('تنظیمات مگامین ذخیره شد'); }).catch(function (e) { setErr(e.message); });
+                    }}>ذخیره</button>
                 </div>
             </div>
         `;

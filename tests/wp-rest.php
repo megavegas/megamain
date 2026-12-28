@@ -78,6 +78,13 @@ if (!empty($created['id'])) {
 
 list($status, $plugins) = megamain_rest('GET', '/megamain/v1/plugins');
 megamain_live_assert($status === 200 && !empty($plugins['items']), 'plugins list');
+megamain_live_assert(!empty($plugins['items'][0]['version']), 'plugin version visible');
+
+list($status, $updates) = megamain_rest('GET', '/megamain/v1/updates');
+megamain_live_assert($status === 200 && isset($updates['counts']), 'updates list');
+
+list($status, $mm) = megamain_rest('GET', '/megamain/v1/megamain');
+megamain_live_assert($status === 200 && !empty($mm['current']), 'megamain version');
 
 list($status, $settings) = megamain_rest('GET', '/megamain/v1/settings');
 megamain_live_assert($status === 200 && isset($settings['blogname']), 'settings get');

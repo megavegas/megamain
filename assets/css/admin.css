@@ -73,6 +73,9 @@ a { color: var(--mm-brand); text-decoration: none; }
     font-size: 20px;
 }
 
+.mm-brand .mm-hint { font-size: 12px; font-weight: 500; }
+.mm-header-actions .mm-badge { margin-inline-start: 6px; }
+
 .mm-brand-mark {
     width: 36px;
     height: 36px;

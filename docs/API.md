@@ -52,9 +52,21 @@
 
 `POST /profile` ذخیره شناسنامه
 
-`GET /plugins` فهرست افزونه‌ها
+`GET /plugins` فهرست افزونه‌ها با نسخه و وضعیت بروزرسانی
 
 `POST /plugins/toggle` با `file` و `active`
+
+`GET /updates` فهرست بروزرسانی مگامین، وردپرس، افزونه و پوسته
+
+`POST /updates/check` بررسی دوباره
+
+`POST /updates/run` با `type` و `id`
+
+`GET /megamain` نسخه نصب‌شده و نسخه گیت
+
+`POST /megamain/check` بررسی نسخه گیت
+
+`POST /megamain/update` بروزرسانی مگامین
 
 `GET /themes` فهرست پوسته‌ها
 

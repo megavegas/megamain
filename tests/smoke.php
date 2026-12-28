@@ -35,6 +35,10 @@ megamain_assert(is_readable($root . '/assets/fontawesome/webfonts/fa-light-300.w
 megamain_assert(is_readable($root . '/assets/js/dates.js'), 'classic datepicker');
 megamain_assert(is_readable($root . '/assets/css/fonts.css'), 'fonts css');
 megamain_assert(is_readable($root . '/modules/posts/module.php'), 'posts module');
+megamain_assert(is_readable($root . '/modules/updates/module.php'), 'updates module');
+$app = file_get_contents($root . '/assets/js/app.js');
+megamain_assert(strpos($app, 'بروزرسانی') !== false, 'updates ui');
+megamain_assert(strpos($app, 'تنظیمات مگامین') !== false, 'megamain settings ui');
 megamain_assert(is_readable($root . '/core/class-megamain-security.php'), 'security core');
 megamain_assert(is_readable($root . '/core/class-megamain-updater.php'), 'updater core');
 

@@ -43,6 +43,7 @@ class MegaMain_Plugin
         $defaults = array(
             'takeover' => '1',
             'classic_fallback' => '1',
+            'auto_update' => '1',
             'disabled_modules' => array(),
         );
         update_option(MEGAMAIN_OPTION, array_merge($defaults, $current));
@@ -66,6 +67,7 @@ class MegaMain_Plugin
             array(
                 'takeover' => '1',
                 'classic_fallback' => '1',
+                'auto_update' => '1',
                 'disabled_modules' => array(),
             ),
             $saved

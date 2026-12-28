@@ -170,6 +170,10 @@ class MegaMain_Updater
 
     public static function maybe_auto_update($from_cron = false)
     {
+        $settings = MegaMain_Plugin::settings();
+        if (empty($settings['auto_update']) || $settings['auto_update'] === '0') {
+            return false;
+        }
         if (!$from_cron && (!is_admin() || !MegaMain_Security::is_admin_user())) {
             return false;
         }
@@ -177,6 +181,20 @@ class MegaMain_Updater
             return false;
         }
         return self::run_upgrade();
+    }
+
+    public static function status($force = false)
+    {
+        $remote = self::remote($force);
+        $checked = ($remote && !empty($remote['checked_at'])) ? (int) $remote['checked_at'] : 0;
+        return array(
+            'current' => self::current_version(),
+            'remote' => $remote ? $remote['version'] : '',
+            'update_available' => (bool) self::has_update(false),
+            'checked_at' => $checked ? MegaMain_Jalali::format_timestamp($checked, true) : '',
+            'repo' => 'https://github.com/' . self::REPO,
+            'auto_update' => MegaMain_Plugin::settings()['auto_update'],
+        );
     }
 
     public static function run_upgrade()

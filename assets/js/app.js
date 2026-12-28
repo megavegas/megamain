@@ -928,13 +928,14 @@
                         <label>${t('col.date')}<${UI.DatePicker} value=${form.date} onChange=${function (v) { setForm(Object.assign({}, form, { date: v })); }} /></label>
                         <label>${t('col.slug')}<input className="mm-input" value=${form.slug} onInput=${function (e) { setForm(Object.assign({}, form, { slug: e.target.value })); }} /></label>
                         <label>${t('dash.comment')}<${UI.SearchSelect} value=${form.comment_status} options=${commentOpen()} onChange=${function (v) { setForm(Object.assign({}, form, { comment_status: v })); }} /></label>
+                        ${id ? html`<button className="mm-btn mm-btn-danger" onClick=${function () {
+                            if (!window.confirm(t('editor.trash_confirm'))) return;
+                            Api.del('posts/' + id).then(function () {
+                                props.notify(t('editor.trashed'));
+                                props.go(adminUrl(type === 'page' ? 'edit.php' : 'edit.php', type === 'page' ? { post_type: 'page' } : null), { screen: type === 'page' ? 'pages' : 'posts', post_type: type });
+                            }).catch(function (e) { setErr(e.message); });
+                        }}>${t('editor.trash')}</button>` : null}
                     </div>
-                    ${id ? html`<button className="mm-btn mm-btn-danger" onClick=${function () {
-                        Api.del('posts/' + id).then(function () {
-                            props.notify(t('editor.trashed'));
-                            props.go(adminUrl(type === 'page' ? 'edit.php' : 'edit.php', type === 'page' ? { post_type: 'page' } : null), { screen: type === 'page' ? 'pages' : 'posts', post_type: type });
-                        }).catch(function (e) { setErr(e.message); });
-                    }}>${t('editor.delete')}</button>` : null}
                 </div>`}
             </div>
         `;

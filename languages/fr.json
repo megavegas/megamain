@@ -357,5 +357,7 @@
     "api.unreadable": "La réponse du serveur n’a pas pu être lue. Rechargez la page.",
     "api.failed": "La requête a échoué.",
     "date.prev": "Mois précédent",
-    "date.next": "Mois suivant"
+    "date.next": "Mois suivant",
+    "editor.trash": "Mettre à la corbeille",
+    "editor.trash_confirm": "Mettre cet élément à la corbeille ?"
 }

@@ -357,5 +357,7 @@
     "api.unreadable": "The server response could not be read. Reload the page.",
     "api.failed": "The request failed.",
     "date.prev": "Previous month",
-    "date.next": "Next month"
+    "date.next": "Next month",
+    "editor.trash": "Move to trash",
+    "editor.trash_confirm": "Move this item to the trash?"
 }

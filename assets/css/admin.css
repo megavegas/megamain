@@ -309,8 +309,46 @@ a { color: var(--mm-brand); text-decoration: none; }
 }
 
 .mm-tinymce-wrap .mce-tinymce {
+    border: 1px solid var(--mm-line) !important;
     border-radius: 12px !important;
     overflow: hidden;
+    box-shadow: none !important;
+}
+
+.mm-tinymce-wrap .mce-toolbar-grp {
+    background: #f8fafc !important;
+    padding: 6px 6px 2px !important;
+}
+
+.mm-tinymce-wrap .mce-toolbar .mce-btn-group {
+    margin: 2px 3px 6px !important;
+}
+
+.mm-tinymce-wrap .mce-toolbar .mce-btn button,
+.mm-tinymce-wrap .mce-toolbar .mce-open {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 4px 6px !important;
+}
+
+.mm-tinymce-wrap .mce-toolbar .mce-ico,
+.mm-tinymce-wrap .mce-toolbar .megao-mce-ico {
+    width: 16px !important;
+    height: 16px !important;
+    line-height: 16px !important;
+    font-size: 14px !important;
+}
+
+.mm-tinymce-wrap .mce-toolbar .mce-listbox button {
+    min-width: 92px;
+}
+
+.mm-tinymce-wrap .mce-edit-area iframe {
+    background: #fff;
+}
+
+.mm-tinymce-wrap.is-compact .mce-toolbar .mce-btn button {
+    min-width: 26px;
 }
 
 .mm-seo-note {

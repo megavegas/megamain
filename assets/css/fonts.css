@@ -75,3 +75,20 @@ body.megamain-embed h4 {
     font-family: MegaMainImpact, Impact, IRANSansX, Arial, sans-serif !important;
     font-weight: 400;
 }
+
+body.megamain-body .mce-tinymce button,
+body.megamain-body .mce-tinymce input,
+body.megamain-body .mce-tinymce select,
+body.megamain-body .mce-tinymce .mce-txt {
+    font-family: Arial, IRANSansX, sans-serif !important;
+}
+
+body.megamain-body .mce-tinymce .mce-ico {
+    font-family: tinymce, Arial !important;
+}
+
+body.megamain-body .mce-tinymce .megao-mce-ico,
+body.megamain-body .mce-tinymce .megao-mce-ico:before {
+    font-family: "Font Awesome 6 Pro" !important;
+    font-weight: 300 !important;
+}

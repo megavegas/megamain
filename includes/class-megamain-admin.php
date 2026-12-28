@@ -202,7 +202,7 @@ class MegaMain_Admin
         echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
         echo '<title>' . esc_html(wp_get_document_title()) . '</title>';
         MegaMain_Assets::admin_head_links();
-        echo '</head><body class="megamain-body">';
+        echo '</head><body class="megamain-body' . (MegaMain_Assets::megao_active() ? ' megao-classic-editor' : '') . '">';
         echo '<div id="megamain-root"></div>';
         echo '<script>if(window.parent!==window){var u=new URL(window.location.href);if(u.searchParams.get("megamain-embed")!=="1"){u.searchParams.set("megamain-embed","1");u.searchParams.delete("megamain");window.location.replace(u.toString());}}</script>';
         echo '<script>window.MegaMainBoot = ' . wp_json_encode($boot) . ';</script>';

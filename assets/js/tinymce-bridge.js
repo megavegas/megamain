@@ -15,12 +15,21 @@
         close: function () {}
     };
 
-    function settingsFor(id, height, content) {
+    function settingsFor(id, height, content, compact) {
         var base = cfg.tinymce || {};
         var next = {};
         Object.keys(base).forEach(function (key) { next[key] = base[key]; });
         next.selector = '#' + id;
         next.height = height || 420;
+        if (compact) {
+            next.toolbar = 'bold italic underline | bullist numlist | link';
+            next.toolbar1 = next.toolbar;
+            next.toolbar2 = '';
+            next.toolbar3 = '';
+            next.toolbar4 = '';
+            next.megao_quickbars = false;
+            next.statusbar = false;
+        }
         next.base_url = cfg.base_url;
         next.suffix = cfg.suffix || '.min';
         next.external_plugins = cfg.external_plugins || {};
@@ -33,7 +42,7 @@
     }
 
     window.MegaMainTiny = {
-        mount: function (id, content, height) {
+        mount: function (id, content, height, compact) {
             var node = document.getElementById(id);
             if (!node) return;
             node.value = content || '';
@@ -46,7 +55,7 @@
                 }
                 return;
             }
-            window.tinymce.init(settingsFor(id, height, content || ''));
+            window.tinymce.init(settingsFor(id, height, content || '', !!compact));
             var tries = 0;
             var timer = window.setInterval(function () {
                 tries += 1;

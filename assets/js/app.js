@@ -454,12 +454,12 @@
         useEffect(function () {
             if (!started || !props.ready) return;
             var Tiny = window.MegaMainTiny;
-            if (Tiny) Tiny.mount(props.id, props.value || '', props.height || 420);
+            if (Tiny) Tiny.mount(props.id, props.value || '', props.height || 420, !!props.compact);
             return function () {
                 if (window.MegaMainTiny) window.MegaMainTiny.unmount(props.id);
             };
         }, [props.id, props.ready, started]);
-        return html`<div className="mm-tinymce-wrap"><textarea id=${props.id} className="mm-textarea" defaultValue=${props.value || ''}></textarea></div>`;
+        return html`<div className=${'mm-tinymce-wrap' + (props.compact ? ' is-compact' : '')}><textarea id=${props.id} className="mm-textarea" defaultValue=${props.value || ''}></textarea></div>`;
     }
 
     function Editor(props) {
@@ -566,20 +566,20 @@
                     <div className="mm-form" style=${{ display: tab === 'content' ? 'grid' : 'none' }}>
                         <label>عنوان<input className="mm-input" value=${form.title} onInput=${function (e) { setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
                         <label>متن<${TinyBox} id="mm-content" value=${form.content} height=${420} ready=${ready} active=${tab === 'content'} /></label>
-                        <label>چکیده<${TinyBox} id="mm-excerpt" value=${form.excerpt} height=${160} ready=${ready} active=${tab === 'content'} /></label>
+                        <label>چکیده<${TinyBox} id="mm-excerpt" value=${form.excerpt} height=${160} ready=${ready} active=${tab === 'content'} compact=${true} /></label>
                     </div>
                     <div className="mm-form" style=${{ display: tab === 'seo' ? 'grid' : 'none' }}>
                         ${megao ? html`<div className="mm-seo-note">فیلدهای سئو مگائو برای همین نوشته ذخیره می‌شود.</div>` : html`<div className="mm-seo-note">مگائو نصب نیست. توضیح سئو در چکیده ذخیره می‌شود.</div>`}
                         <label>عنوان سئو<input className="mm-input" value=${megao ? (form.seo.title || '') : form.title} onInput=${function (e) { megao ? setSeo('title', e.target.value) : setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
-                        <label>توضیح سئو<${TinyBox} id="mm-seo-description" value=${megao ? (form.seo.description || '') : form.excerpt} height=${160} ready=${ready} active=${tab === 'seo'} /></label>
+                        <label>توضیح سئو<${TinyBox} id="mm-seo-description" value=${megao ? (form.seo.description || '') : form.excerpt} height=${160} ready=${ready} active=${tab === 'seo'} compact=${true} /></label>
                         ${megao ? html`
                             <label>کلمه کلیدی<input className="mm-input" value=${form.seo.focus || ''} onInput=${function (e) { setSeo('focus', e.target.value); }} /></label>
                             <label>نشانی یکتا<input className="mm-input" value=${form.seo.canonical || ''} onInput=${function (e) { setSeo('canonical', e.target.value); }} /></label>
                             <label>عنوان شبکه اجتماعی<input className="mm-input" value=${form.seo.og_title || ''} onInput=${function (e) { setSeo('og_title', e.target.value); }} /></label>
                             <label>توضیح شبکه اجتماعی<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.seo.og_description || ''} onInput=${function (e) { setSeo('og_description', e.target.value); }}></textarea></label>
                             <label>تصویر شبکه اجتماعی<input className="mm-input" value=${form.seo.og_image || ''} onInput=${function (e) { setSeo('og_image', e.target.value); }} /></label>
-                            <label>پرسش و پاسخ<${TinyBox} id="mm-seo-faq" value=${form.seo.faq || ''} height=${160} ready=${ready} active=${tab === 'seo'} /></label>
-                            <label>مراحل انجام<${TinyBox} id="mm-seo-howto" value=${form.seo.howto || ''} height=${160} ready=${ready} active=${tab === 'seo'} /></label>
+                            <label>پرسش و پاسخ<${TinyBox} id="mm-seo-faq" value=${form.seo.faq || ''} height=${160} ready=${ready} active=${tab === 'seo'} compact=${true} /></label>
+                            <label>مراحل انجام<${TinyBox} id="mm-seo-howto" value=${form.seo.howto || ''} height=${160} ready=${ready} active=${tab === 'seo'} compact=${true} /></label>
                             <label>عبارت‌های جستجو<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.seo.queries || ''} onInput=${function (e) { setSeo('queries', e.target.value); }}></textarea></label>
                             <label><input type="checkbox" checked=${form.seo.noindex === '1'} onChange=${function (e) { setSeo('noindex', e.target.checked ? '1' : '0'); }} /> عدم نمایه</label>
                             <label><input type="checkbox" checked=${form.seo.nofollow === '1'} onChange=${function (e) { setSeo('nofollow', e.target.checked ? '1' : '0'); }} /> عدم دنبال‌کردن پیوندها</label>

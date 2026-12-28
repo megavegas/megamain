@@ -29,174 +29,16 @@ class MegaMain_Rest
 
     public function routes()
     {
-        $ns = 'megamain/v1';
-
-        register_rest_route($ns, '/bootstrap', array(
+        register_rest_route('megamain/v1', '/bootstrap', array(
             'methods' => 'GET',
             'callback' => array($this, 'bootstrap'),
-            'permission_callback' => array($this, 'can_read'),
-        ));
-        register_rest_route($ns, '/dashboard', array(
-            'methods' => 'GET',
-            'callback' => array($this, 'dashboard'),
-            'permission_callback' => array($this, 'can_read'),
-        ));
-        register_rest_route($ns, '/posts', array(
-            array(
-                'methods' => 'GET',
-                'callback' => array($this, 'list_posts'),
-                'permission_callback' => array($this, 'can_edit_posts'),
-            ),
-            array(
-                'methods' => 'POST',
-                'callback' => array($this, 'save_post'),
-                'permission_callback' => array($this, 'can_edit_posts'),
-            ),
-        ));
-        register_rest_route($ns, '/posts/(?P<id>\d+)', array(
-            array(
-                'methods' => 'GET',
-                'callback' => array($this, 'get_post'),
-                'permission_callback' => array($this, 'can_edit_posts'),
-            ),
-            array(
-                'methods' => 'POST',
-                'callback' => array($this, 'save_post'),
-                'permission_callback' => array($this, 'can_edit_posts'),
-            ),
-            array(
-                'methods' => 'DELETE',
-                'callback' => array($this, 'delete_post'),
-                'permission_callback' => array($this, 'can_edit_posts'),
-            ),
-        ));
-        register_rest_route($ns, '/media', array(
-            array(
-                'methods' => 'GET',
-                'callback' => array($this, 'list_media'),
-                'permission_callback' => array($this, 'can_upload'),
-            ),
-            array(
-                'methods' => 'POST',
-                'callback' => array($this, 'upload_media'),
-                'permission_callback' => array($this, 'can_upload'),
-            ),
-        ));
-        register_rest_route($ns, '/media/(?P<id>\d+)', array(
-            'methods' => 'DELETE',
-            'callback' => array($this, 'delete_media'),
-            'permission_callback' => array($this, 'can_upload'),
-        ));
-        register_rest_route($ns, '/comments', array(
-            'methods' => 'GET',
-            'callback' => array($this, 'list_comments'),
-            'permission_callback' => array($this, 'can_moderate'),
-        ));
-        register_rest_route($ns, '/comments/(?P<id>\d+)', array(
-            'methods' => 'POST',
-            'callback' => array($this, 'update_comment'),
-            'permission_callback' => array($this, 'can_moderate'),
-        ));
-        register_rest_route($ns, '/users', array(
-            array(
-                'methods' => 'GET',
-                'callback' => array($this, 'list_users'),
-                'permission_callback' => array($this, 'can_list_users'),
-            ),
-            array(
-                'methods' => 'POST',
-                'callback' => array($this, 'save_user'),
-                'permission_callback' => array($this, 'can_create_users'),
-            ),
-        ));
-        register_rest_route($ns, '/users/(?P<id>\d+)', array(
-            array(
-                'methods' => 'GET',
-                'callback' => array($this, 'get_user'),
-                'permission_callback' => array($this, 'can_read'),
-            ),
-            array(
-                'methods' => 'POST',
-                'callback' => array($this, 'save_user'),
-                'permission_callback' => array($this, 'can_read'),
-            ),
-            array(
-                'methods' => 'DELETE',
-                'callback' => array($this, 'delete_user'),
-                'permission_callback' => array($this, 'can_delete_users'),
-            ),
-        ));
-        register_rest_route($ns, '/profile', array(
-            array(
-                'methods' => 'GET',
-                'callback' => array($this, 'get_profile'),
-                'permission_callback' => array($this, 'can_read'),
-            ),
-            array(
-                'methods' => 'POST',
-                'callback' => array($this, 'save_profile'),
-                'permission_callback' => array($this, 'can_read'),
-            ),
-        ));
-        register_rest_route($ns, '/plugins', array(
-            'methods' => 'GET',
-            'callback' => array($this, 'list_plugins'),
-            'permission_callback' => array($this, 'can_plugins'),
-        ));
-        register_rest_route($ns, '/plugins/toggle', array(
-            'methods' => 'POST',
-            'callback' => array($this, 'toggle_plugin'),
-            'permission_callback' => array($this, 'can_plugins'),
-        ));
-        register_rest_route($ns, '/themes', array(
-            'methods' => 'GET',
-            'callback' => array($this, 'list_themes'),
-            'permission_callback' => array($this, 'can_themes'),
-        ));
-        register_rest_route($ns, '/themes/activate', array(
-            'methods' => 'POST',
-            'callback' => array($this, 'activate_theme'),
-            'permission_callback' => array($this, 'can_themes'),
-        ));
-        register_rest_route($ns, '/settings', array(
-            array(
-                'methods' => 'GET',
-                'callback' => array($this, 'get_settings'),
-                'permission_callback' => array($this, 'can_manage'),
-            ),
-            array(
-                'methods' => 'POST',
-                'callback' => array($this, 'save_settings'),
-                'permission_callback' => array($this, 'can_manage'),
-            ),
-        ));
-        register_rest_route($ns, '/terms', array(
-            array(
-                'methods' => 'GET',
-                'callback' => array($this, 'list_terms'),
-                'permission_callback' => array($this, 'can_edit_posts'),
-            ),
-            array(
-                'methods' => 'POST',
-                'callback' => array($this, 'save_term'),
-                'permission_callback' => array($this, 'can_edit_posts'),
-            ),
-        ));
-        register_rest_route($ns, '/terms/(?P<id>\d+)', array(
-            'methods' => 'DELETE',
-            'callback' => array($this, 'delete_term'),
-            'permission_callback' => array($this, 'can_edit_posts'),
-        ));
-        register_rest_route($ns, '/search', array(
-            'methods' => 'GET',
-            'callback' => array($this, 'search_admin'),
-            'permission_callback' => array($this, 'can_read'),
+            'permission_callback' => array('MegaMain_Security', 'can_admin'),
         ));
     }
 
     public function can_read()
     {
-        return is_user_logged_in() && current_user_can('read');
+        return MegaMain_Security::can_admin();
     }
 
     public function can_manage()
@@ -271,6 +113,10 @@ class MegaMain_Rest
             'menu' => MegaMain_Menu::tree(),
             'plugin' => MegaMain_Plugin::settings(),
             'roles' => $this->role_options(),
+            'modules' => MegaMain_Modules::ids(),
+            'update' => array(
+                'current' => MegaMain_Updater::current_version(),
+            ),
         ));
     }
 
@@ -352,6 +198,8 @@ class MegaMain_Rest
         $payload['excerpt'] = $post->post_excerpt;
         $payload['categories'] = wp_get_post_categories($post->ID);
         $payload['tags'] = wp_get_post_tags($post->ID, array('fields' => 'ids'));
+        $payload['date'] = MegaMain_Jalali::format_mysql($post->post_date, false);
+        $payload['date_iso'] = substr($post->post_date, 0, 10);
         return rest_ensure_response($payload);
     }
 
@@ -386,6 +234,15 @@ class MegaMain_Rest
             'post_status' => $status,
             'post_type' => $type ? $type : 'post',
         );
+        $jalali = (string) $request->get_param('date');
+        if ($jalali !== '') {
+            $mysql = MegaMain_Jalali::jalali_to_mysql($jalali, current_time('H:i:s'));
+            if ($mysql !== '') {
+                $data['post_date'] = $mysql;
+                $data['post_date_gmt'] = get_gmt_from_date($mysql);
+                $data['edit_date'] = true;
+            }
+        }
         if ($id) {
             $data['ID'] = $id;
             $result = wp_update_post($data, true);

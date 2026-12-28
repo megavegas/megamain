@@ -1,0 +1,7 @@
+{
+    "independent":  true,
+    "title":  "امنیت",
+    "description":  "دسترسی پیشخوان و API فقط برای مدیر",
+    "id":  "security",
+    "enabled":  true
+}

@@ -57,6 +57,22 @@
         return { screen: 'classic', url: window.location.href };
     }
 
+    function menuIcon(id) {
+        id = String(id || '');
+        if (id.indexOf('index.php') === 0) return 'fa-gauge';
+        if (id.indexOf('edit.php?post_type=page') !== -1 || id === 'edit.php?post_type=page') return 'fa-file-lines';
+        if (id.indexOf('edit.php') === 0) return 'fa-pen-to-square';
+        if (id.indexOf('upload.php') === 0) return 'fa-photo-film';
+        if (id.indexOf('edit-comments.php') === 0) return 'fa-comments';
+        if (id.indexOf('themes.php') === 0 || id.indexOf('themes') === 0) return 'fa-palette';
+        if (id.indexOf('plugins.php') === 0) return 'fa-puzzle-piece';
+        if (id.indexOf('users.php') === 0) return 'fa-users';
+        if (id.indexOf('options-general.php') === 0) return 'fa-gear';
+        if (id.indexOf('tools.php') === 0) return 'fa-screwdriver-wrench';
+        if (id.indexOf('megamain') !== -1) return 'fa-table-layout';
+        return 'fa-folder';
+    }
+
     function adminUrl(file, params) {
         var base = Api.sameOrigin ? Api.sameOrigin(boot.adminUrl || '/wp-admin/') : (boot.adminUrl || '/wp-admin/');
         var url = String(base).replace(/\/?$/, '/') + file;
@@ -165,8 +181,8 @@
                                     }
                                     go(Api.sameOrigin(item.url), item.route);
                                 }}>
-                                    <span>${item.title}</span>
-                                    ${item.children && item.children.length ? html`<span>${opened ? '▾' : '◂'}</span>` : null}
+                                    <span className="mm-nav-label-text"><${UI.Icon} name=${menuIcon(item.id)} />${item.title}</span>
+                                    ${item.children && item.children.length ? html`<${UI.Icon} name=${opened ? 'fa-chevron-down' : 'fa-chevron-left'} />` : null}
                                 </button>
                                 ${opened && item.children && item.children.length ? html`
                                     <div className="mm-sub">
@@ -181,7 +197,7 @@
                 </aside>
                 <div className="mm-main">
                     <header className="mm-header">
-                        <button className="mm-icon-btn" onClick=${function () { setNavOpen(!navOpen); }}>منو</button>
+                        <button className="mm-icon-btn" onClick=${function () { setNavOpen(!navOpen); }}><${UI.Icon} name="fa-bars" /></button>
                         <div className="mm-search">
                             <input value=${search} placeholder="جستجوی منو و نوشته…  Ctrl+K" onInput=${function (e) { setSearch(e.target.value); }} />
                             ${hits.length ? html`
@@ -194,12 +210,12 @@
                         </div>
                         <div className="mm-header-actions">
                             <a className="mm-btn" href=${Api.sameOrigin(boot.homeUrl)} target="_blank" rel="noreferrer">مشاهده سایت</a>
-                            <button className="mm-icon-btn" onClick=${function () { setDark(!dark); }}>${dark ? 'روشن' : 'تیره'}</button>
+                            <button className="mm-icon-btn" onClick=${function () { setDark(!dark); }}><${UI.Icon} name=${dark ? 'fa-sun' : 'fa-moon'} /></button>
                             <button className="mm-btn" onClick=${function () {
                                 var url = new URL(window.location.href);
                                 url.searchParams.set('megamain', 'off');
                                 window.location.href = url.toString();
-                            }}>نمای کلاسیک</button>
+                            }}><${UI.Icon} name="fa-rotate-left" /> نمای کلاسیک</button>
                             <div className="mm-user">
                                 <img src=${data.user.avatar} alt="" />
                                 <button className="mm-btn" onClick=${function () { go(adminUrl('profile.php'), { screen: 'profile' }); }}>${data.user.name}</button>
@@ -358,15 +374,15 @@
     function Editor(props) {
         var id = props.route.id || 0;
         var type = props.route.post_type || 'post';
-        var _a = useState({ title: '', content: '', excerpt: '', status: 'draft', type: type }), form = _a[0], setForm = _a[1];
+        var _a = useState({ title: '', content: '', excerpt: '', status: 'draft', type: type, date: '' }), form = _a[0], setForm = _a[1];
         var _b = useState(''), err = _b[0], setErr = _b[1];
         useEffect(function () {
             if (!id) {
-                setForm({ title: '', content: '', excerpt: '', status: 'draft', type: type });
+                setForm({ title: '', content: '', excerpt: '', status: 'draft', type: type, date: '' });
                 return;
             }
             Api.get('posts/' + id).then(function (res) {
-                setForm({ title: res.title === '(بدون عنوان)' ? '' : res.title, content: res.content || '', excerpt: res.excerpt || '', status: res.status || 'draft', type: res.type || type });
+                setForm({ title: res.title === '(بدون عنوان)' ? '' : res.title, content: res.content || '', excerpt: res.excerpt || '', status: res.status || 'draft', type: res.type || type, date: UI.latinDigits(res.date || '') });
             }).catch(function (e) { setErr(e.message); });
         }, [id]);
 
@@ -395,6 +411,7 @@
                     <label>متن<textarea className="mm-textarea" value=${form.content} onInput=${function (e) { setForm(Object.assign({}, form, { content: e.target.value })); }}></textarea></label>
                     <label>چکیده<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.excerpt} onInput=${function (e) { setForm(Object.assign({}, form, { excerpt: e.target.value })); }}></textarea></label>
                     <label>وضعیت<${UI.SearchSelect} value=${form.status} options=${SAVE_STATUS} onChange=${function (v) { setForm(Object.assign({}, form, { status: v })); }} /></label>
+                    <label>تاریخ<${UI.DatePicker} value=${form.date} onChange=${function (v) { setForm(Object.assign({}, form, { date: v })); }} /></label>
                     ${id ? html`<button className="mm-btn mm-btn-danger" onClick=${function () {
                         Api.del('posts/' + id).then(function () {
                             props.notify('به زباله‌دان رفت');

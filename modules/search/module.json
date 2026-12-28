@@ -1,0 +1,7 @@
+{
+    "independent":  true,
+    "title":  "جستجو",
+    "description":  "جستجوی منو و نوشته",
+    "id":  "search",
+    "enabled":  true
+}

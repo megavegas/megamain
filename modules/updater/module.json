@@ -1,0 +1,7 @@
+{
+    "independent":  true,
+    "title":  "بروزرسانی",
+    "description":  "بروزرسانی خودکار از گیت",
+    "id":  "updater",
+    "enabled":  true
+}

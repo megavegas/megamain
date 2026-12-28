@@ -1,0 +1,87 @@
+.mm-dp-native {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.mm-classic-dp {
+    position: relative;
+    display: inline-block;
+    min-width: 180px;
+    margin: 4px 0;
+    font-family: IRANSansX, Arial, sans-serif;
+}
+
+.mm-classic-dp .mm-dp-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    border: 1px solid #d0d5dd;
+    border-radius: 10px;
+    background: #fff;
+    color: #1d2939;
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: start;
+}
+
+.mm-classic-dp .mm-dp-pop {
+    display: none;
+    position: absolute;
+    z-index: 100000;
+    top: calc(100% + 6px);
+    inset-inline-start: 0;
+    width: 280px;
+    background: #fff;
+    border: 1px solid #e4e7ec;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+    padding: 10px;
+}
+
+.mm-classic-dp.is-open .mm-dp-pop {
+    display: block;
+}
+
+.mm-classic-dp .mm-dp-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.mm-classic-dp .mm-dp-nav button,
+.mm-classic-dp .mm-dp-grid button {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 6px;
+}
+
+.mm-classic-dp .mm-dp-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.mm-classic-dp .mm-dp-grid button.is-active,
+.mm-classic-dp .mm-dp-grid button:hover {
+    background: #ecf3ff;
+    color: #465fff;
+}
+
+.mm-classic-stamp #aa,
+.mm-classic-stamp #mm,
+.mm-classic-stamp #jj,
+.mm-classic-stamp label[for="aa"],
+.mm-classic-stamp .screen-reader-text {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+}

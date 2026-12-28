@@ -1,0 +1,64 @@
+@font-face {
+    font-family: IRANSansX;
+    src: url("../fonts/iransans/IRANSansX-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+2010-2011, U+060C, U+061B, U+061F;
+}
+
+@font-face {
+    font-family: IRANSansX;
+    src: url("../fonts/iransans/IRANSansX-Medium.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+2010-2011, U+060C, U+061B, U+061F;
+}
+
+@font-face {
+    font-family: IRANSansX;
+    src: url("../fonts/iransans/IRANSansX-Bold.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+2010-2011, U+060C, U+061B, U+061F;
+}
+
+@font-face {
+    font-family: MegaMainArial;
+    src: local("Arial");
+    font-weight: 100 900;
+    font-style: normal;
+    unicode-range: U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
+}
+
+@font-face {
+    font-family: MegaMainImpact;
+    src: local("Impact"), local("Haettenschweiler"), local("Arial Narrow Bold");
+    font-weight: 100 900;
+    font-style: normal;
+    unicode-range: U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F;
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea,
+.megamain-html,
+.megamain-body {
+    font-family: IRANSansX, MegaMainArial, Arial, sans-serif !important;
+}
+
+h1, h2, h3, h4, h5, h6,
+.mm-page-title h1,
+.mm-brand,
+.entry-title,
+.wp-block-heading,
+.wp-block-post-title,
+.wp-block-site-title {
+    font-family: MegaMainImpact, Impact, IRANSansX, Arial, sans-serif !important;
+    font-weight: 400;
+}

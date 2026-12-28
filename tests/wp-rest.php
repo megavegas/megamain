@@ -82,6 +82,26 @@ megamain_live_assert($status === 200 && !empty($plugins['items']), 'plugins list
 list($status, $settings) = megamain_rest('GET', '/megamain/v1/settings');
 megamain_live_assert($status === 200 && isset($settings['blogname']), 'settings get');
 
+$sub_id = wp_insert_user(array(
+    'user_login' => 'megamain_sub_' . wp_generate_password(6, false),
+    'user_pass' => wp_generate_password(12),
+    'user_email' => 'megamain-sub-' . time() . '@example.com',
+    'role' => 'subscriber',
+));
+if (!is_wp_error($sub_id)) {
+    wp_set_current_user($sub_id);
+    list($status, $denied) = megamain_rest('GET', '/megamain/v1/bootstrap');
+    megamain_live_assert($status === 403 || $status === 401, 'subscriber cannot read admin api');
+    wp_set_current_user(0);
+    list($status, $anon) = megamain_rest('GET', '/megamain/v1/dashboard');
+    megamain_live_assert($status === 401 || $status === 403, 'guest cannot read admin api');
+    require_once ABSPATH . 'wp-admin/includes/user.php';
+    wp_delete_user($sub_id);
+    wp_set_current_user(1);
+} else {
+    megamain_live_assert(false, 'create subscriber for deny test');
+}
+
 if ($fail) {
     echo "FAILED $fail\n";
     exit(1);

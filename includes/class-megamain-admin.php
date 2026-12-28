@@ -30,6 +30,7 @@ class MegaMain_Admin
         add_action('admin_enqueue_scripts', array($this, 'embed_assets'));
         add_filter('admin_body_class', array($this, 'embed_body_class'));
         add_action('wp_ajax_megamain_keepalive', array($this, 'keepalive'));
+        add_action('admin_init', array($this, 'deny_classic_for_non_admin'), 1);
     }
 
     public function register_menu()
@@ -48,6 +49,15 @@ class MegaMain_Admin
     public function render_settings_fallback()
     {
         echo '<div class="wrap"><h1>مگامین</h1><p>پوسته React پیشخوان فعال است. اگر صفحه‌ای درست باز نشد، از نوار بالا نمای کلاسیک را روشن کنید.</p></div>';
+    }
+
+    public function deny_classic_for_non_admin()
+    {
+        if (!is_user_logged_in() || MegaMain_Security::is_admin_user()) {
+            return;
+        }
+        wp_safe_redirect(home_url('/'));
+        exit;
     }
 
     public function remember_menu()
@@ -74,7 +84,7 @@ class MegaMain_Admin
         if (php_sapi_name() === 'cli' || (defined('REST_REQUEST') && REST_REQUEST) || (defined('WP_CLI') && WP_CLI)) {
             return false;
         }
-        if (!is_user_logged_in() || !current_user_can('read')) {
+        if (!MegaMain_Security::is_admin_user()) {
             return false;
         }
         $settings = MegaMain_Plugin::settings();
@@ -119,7 +129,7 @@ class MegaMain_Admin
         if (!isset($_GET['megamain-embed'])) {
             return;
         }
-        wp_enqueue_style('megamain-embed', MEGAMAIN_URL . 'assets/css/embed.css', array(), MEGAMAIN_VERSION);
+        wp_enqueue_style('megamain-embed', MegaMain_Assets::url('assets/css/embed.css'), array(), MEGAMAIN_VERSION);
     }
 
     public function embed_body_class($classes)
@@ -132,6 +142,10 @@ class MegaMain_Admin
 
     public function keepalive()
     {
+        if (!MegaMain_Security::is_admin_user()) {
+            wp_send_json_error(array('message' => 'forbidden'), 403);
+        }
+        check_ajax_referer('wp_rest');
         wp_send_json_success(array('ok' => true));
     }
 
@@ -172,16 +186,16 @@ class MegaMain_Admin
         echo '<meta charset="' . esc_attr(get_bloginfo('charset')) . '">';
         echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
         echo '<title>' . esc_html(wp_get_document_title()) . '</title>';
-        echo '<link rel="stylesheet" href="' . esc_url(MEGAMAIN_URL . 'assets/css/admin.css?ver=' . MEGAMAIN_VERSION) . '">';
+        MegaMain_Assets::admin_head_links();
         echo '</head><body class="megamain-body">';
         echo '<div id="megamain-root"></div>';
         echo '<script>window.MegaMainBoot = ' . wp_json_encode($boot) . ';</script>';
-        echo '<script src="' . esc_url(MEGAMAIN_URL . 'assets/vendor/react.production.min.js?ver=18.3.1') . '"></script>';
-        echo '<script src="' . esc_url(MEGAMAIN_URL . 'assets/vendor/react-dom.production.min.js?ver=18.3.1') . '"></script>';
-        echo '<script src="' . esc_url(MEGAMAIN_URL . 'assets/vendor/htm.umd.js?ver=3.1.1') . '"></script>';
-        echo '<script src="' . esc_url(MEGAMAIN_URL . 'assets/js/api.js?ver=' . MEGAMAIN_VERSION) . '"></script>';
-        echo '<script src="' . esc_url(MEGAMAIN_URL . 'assets/js/ui.js?ver=' . MEGAMAIN_VERSION) . '"></script>';
-        echo '<script src="' . esc_url(MEGAMAIN_URL . 'assets/js/app.js?ver=' . MEGAMAIN_VERSION) . '"></script>';
+        echo '<script src="' . esc_url(MegaMain_Assets::url('assets/vendor/react.production.min.js') . '?ver=18.3.1') . '"></script>';
+        echo '<script src="' . esc_url(MegaMain_Assets::url('assets/vendor/react-dom.production.min.js') . '?ver=18.3.1') . '"></script>';
+        echo '<script src="' . esc_url(MegaMain_Assets::url('assets/vendor/htm.umd.js') . '?ver=3.1.1') . '"></script>';
+        echo '<script src="' . esc_url(MegaMain_Assets::url('assets/js/api.js') . '?ver=' . MEGAMAIN_VERSION) . '"></script>';
+        echo '<script src="' . esc_url(MegaMain_Assets::url('assets/js/ui.js') . '?ver=' . MEGAMAIN_VERSION) . '"></script>';
+        echo '<script src="' . esc_url(MegaMain_Assets::url('assets/js/app.js') . '?ver=' . MEGAMAIN_VERSION) . '"></script>';
         echo '</body></html>';
     }
 }

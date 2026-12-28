@@ -30,7 +30,13 @@ megamain_assert(is_readable($root . '/assets/vendor/htm.umd.js'), 'htm vendor');
 megamain_assert(is_readable($root . '/assets/js/app.js'), 'react app');
 megamain_assert(is_readable($root . '/assets/js/api.js'), 'api client');
 megamain_assert(is_readable($root . '/assets/css/admin.css'), 'admin css');
-megamain_assert(is_readable($root . '/assets/fonts/Vazirmatn-Regular.woff2'), 'vazirmatn font');
+megamain_assert(is_readable($root . '/assets/fonts/iransans/IRANSansX-Regular.woff2'), 'iransans font');
+megamain_assert(is_readable($root . '/assets/fontawesome/webfonts/fa-light-300.woff2'), 'font awesome light');
+megamain_assert(is_readable($root . '/assets/js/dates.js'), 'classic datepicker');
+megamain_assert(is_readable($root . '/assets/css/fonts.css'), 'fonts css');
+megamain_assert(is_readable($root . '/modules/posts/module.php'), 'posts module');
+megamain_assert(is_readable($root . '/core/class-megamain-security.php'), 'security core');
+megamain_assert(is_readable($root . '/core/class-megamain-updater.php'), 'updater core');
 
 $app = file_get_contents($root . '/assets/js/app.js');
 megamain_assert(strpos($app, 'admin-ajax') === false, 'react app does not call admin-ajax');
@@ -43,6 +49,10 @@ megamain_assert(strpos($api, 'admin-ajax') === false, 'api client does not call 
 $rest = file_get_contents($root . '/includes/class-megamain-rest.php');
 megamain_assert(strpos($rest, 'megamain/v1') !== false, 'rest namespace');
 megamain_assert(strpos($rest, '/bootstrap') !== false, 'bootstrap route');
+$security = file_get_contents($root . '/core/class-megamain-security.php');
+megamain_assert(strpos($security, 'administrator') !== false, 'admin role gate');
+$posts = file_get_contents($root . '/modules/posts/module.php');
+megamain_assert(strpos($posts, 'MegaMain_Security') !== false, 'posts routes are admin only');
 
 require_once $root . '/includes/class-megamain-jalali.php';
 if (!class_exists('MegaMain_Plugin')) {
@@ -66,6 +76,10 @@ megamain_assert($jy === 1405 && $jm === 1 && $jd === 1, 'Nowruz 1405');
 
 list($jy, $jm, $jd) = MegaMain_Jalali::gregorian_to_jalali(2025, 3, 21);
 megamain_assert($jy === 1404 && $jm === 1 && $jd === 1, 'Nowruz 1404');
+
+list($gy, $gm, $gd) = MegaMain_Jalali::jalali_to_gregorian(1405, 1, 1);
+megamain_assert($gy === 2026 && $gm === 3 && $gd === 21, 'jalali to gregorian nowruz');
+megamain_assert(MegaMain_Jalali::to_persian_digits('1405/01/01') === '۱۴۰۵/۰۱/۰۱', 'persian digits');
 
 if ($fail) {
     echo "FAILED $fail\n";

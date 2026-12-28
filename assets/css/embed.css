@@ -25,3 +25,19 @@ body.megamain-embed #wpcontent {
     margin-right: 0 !important;
     margin-left: 0 !important;
 }
+
+body.megamain-embed,
+body.megamain-embed button,
+body.megamain-embed input,
+body.megamain-embed select,
+body.megamain-embed textarea {
+    font-family: IRANSansX, Arial, sans-serif !important;
+}
+
+body.megamain-embed h1,
+body.megamain-embed h2,
+body.megamain-embed h3,
+body.megamain-embed h4 {
+    font-family: MegaMainImpact, Impact, IRANSansX, Arial, sans-serif !important;
+    font-weight: 400;
+}

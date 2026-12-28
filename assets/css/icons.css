@@ -1,0 +1,32 @@
+.fa,
+.fas,
+.far,
+.fal,
+.fa-solid,
+.fa-regular,
+.fa-light,
+.fa-classic,
+i[class*="fa-"] {
+    font-family: "Font Awesome 6 Pro" !important;
+    font-weight: 300 !important;
+    font-style: normal;
+}
+
+.mm-nav-btn .fa-light,
+.mm-sub-btn .fa-light,
+.mm-btn .fa-light,
+.mm-icon-btn .fa-light {
+    width: 1.15em;
+    text-align: center;
+}
+
+.mm-nav-btn,
+.mm-sub-btn {
+    gap: 10px;
+}
+
+.mm-nav-label-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}

@@ -1,0 +1,7 @@
+{
+    "independent":  true,
+    "title":  "کاربر",
+    "description":  "کاربران و شناسنامه",
+    "id":  "users",
+    "enabled":  true
+}

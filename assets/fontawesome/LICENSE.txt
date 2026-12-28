@@ -1,0 +1,6 @@
+Font Awesome Pro 6 Light
+License: Commercial License
+https://fontawesome.com/license
+
+Only the Light style is used by MegaMain.
+The site owner must hold a valid Font Awesome Pro license.

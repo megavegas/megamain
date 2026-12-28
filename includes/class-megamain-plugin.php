@@ -25,7 +25,7 @@ class MegaMain_Plugin
     public function boot()
     {
         MegaMain_Rest::instance()->hooks();
-        MegaMain_Admin::instance()->hooks();
+        MegaMain_Modules::boot();
         add_action('init', array($this, 'load_textdomain'));
     }
 
@@ -43,13 +43,17 @@ class MegaMain_Plugin
         $defaults = array(
             'takeover' => '1',
             'classic_fallback' => '1',
+            'disabled_modules' => array(),
         );
         update_option(MEGAMAIN_OPTION, array_merge($defaults, $current));
+        if (!wp_next_scheduled('megamain_cron_update')) {
+            wp_schedule_event(time() + 180, 'twicedaily', 'megamain_cron_update');
+        }
     }
 
     public static function deactivate()
     {
-        // Keep settings so a later reactivation restores the same admin shell.
+        MegaMain_Updater::deactivate();
     }
 
     public static function settings()
@@ -62,6 +66,7 @@ class MegaMain_Plugin
             array(
                 'takeover' => '1',
                 'classic_fallback' => '1',
+                'disabled_modules' => array(),
             ),
             $saved
         );

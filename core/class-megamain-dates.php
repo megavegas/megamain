@@ -13,6 +13,9 @@ class MegaMain_Dates
 {
     public static function boot()
     {
+        if (!MegaMain_Plugin::flag_on(MegaMain_Plugin::settings()['jalali'])) {
+            return;
+        }
         add_filter('get_the_date', array(__CLASS__, 'filter_post_date'), 20, 3);
         add_filter('get_the_time', array(__CLASS__, 'filter_post_time'), 20, 3);
         add_filter('get_the_modified_date', array(__CLASS__, 'filter_modified_date'), 20, 3);

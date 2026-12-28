@@ -1,6 +1,11 @@
 (function (window, document) {
     'use strict';
 
+    var shell = (window.MegaMainBoot && window.MegaMainBoot.shell) || window.MegaMainShell || {};
+    if (shell.jalali === '0' || shell.jalali === 0 || shell.jalali === false) {
+        return;
+    }
+
     var MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 
     function faDigits(value) {

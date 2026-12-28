@@ -102,6 +102,14 @@ megamain_live_assert($status === 200 && !empty($mm['current']), 'megamain versio
 
 list($status, $settings) = megamain_rest('GET', '/megamain/v1/settings');
 megamain_live_assert($status === 200 && isset($settings['blogname']), 'settings get');
+megamain_live_assert(!empty($settings['brand_color']) && !empty($settings['menu_mode']), 'admin shell settings');
+$original_brand = $settings['brand_color'];
+$settings['brand_color'] = '#112233';
+list($status, $saved_settings) = megamain_rest('POST', '/megamain/v1/settings', $settings);
+megamain_live_assert($status === 200 && $saved_settings['brand_color'] === '#112233', 'save admin shell color');
+$saved_settings['brand_color'] = $original_brand;
+list($status, $restored_settings) = megamain_rest('POST', '/megamain/v1/settings', $saved_settings);
+megamain_live_assert($status === 200 && $restored_settings['brand_color'] === $original_brand, 'restore admin shell color');
 
 $sub_id = wp_insert_user(array(
     'user_login' => 'megamain_sub_' . wp_generate_password(6, false),

@@ -37,8 +37,8 @@ class MegaMain_Admin
     public function register_menu()
     {
         add_menu_page(
-            'مگامین',
-            'مگامین',
+            'تنظیمات پوسته ادمین',
+            'پوسته ادمین',
             'manage_options',
             'megamain',
             array($this, 'render_settings_fallback'),
@@ -49,7 +49,7 @@ class MegaMain_Admin
 
     public function render_settings_fallback()
     {
-        echo '<div class="wrap"><h1>مگامین</h1><p>پوسته React پیشخوان فعال است.</p></div>';
+        echo '<div class="wrap"><h1>تنظیمات پوسته ادمین</h1><p>این صفحه داخل پوسته React باز می‌شود.</p></div>';
     }
 
     public function deny_classic_for_non_admin()
@@ -167,7 +167,7 @@ class MegaMain_Admin
     private function render_app()
     {
         $user = wp_get_current_user();
-        $rtl = MegaMain_Plugin::is_rtl() || MegaMain_Plugin::locale_is_fa();
+        $rtl = MegaMain_Plugin::is_rtl_shell();
         $locale = determine_locale();
         $boot = array(
             'version' => MEGAMAIN_VERSION,
@@ -185,6 +185,7 @@ class MegaMain_Admin
             'fa' => MegaMain_Plugin::locale_is_fa(),
             'route' => MegaMain_Menu::current_route(),
             'menu' => MegaMain_Menu::remember(),
+            'shell' => MegaMain_Plugin::shell(),
             'user' => array(
                 'id' => (int) $user->ID,
                 'name' => $user->display_name,
@@ -202,6 +203,8 @@ class MegaMain_Admin
         echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
         echo '<title>' . esc_html(wp_get_document_title()) . '</title>';
         MegaMain_Assets::admin_head_links();
+        $theme_mode = MegaMain_Plugin::shell()['theme_mode'];
+        echo '<script>(function(){var m=' . wp_json_encode($theme_mode) . ';var dark=false;if(m==="dark"){dark=true;}else if(m==="light"){dark=false;}else if(m==="system"){dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;}else{dark=localStorage.getItem("megamain-theme")==="dark";}if(dark){document.documentElement.classList.add("dark");}})();</script>';
         echo '</head><body class="megamain-body' . (MegaMain_Assets::megao_active() ? ' megao-classic-editor' : '') . '">';
         echo '<div id="megamain-root"></div>';
         echo '<script>if(window.parent!==window){var u=new URL(window.location.href);if(u.searchParams.get("megamain-embed")!=="1"){u.searchParams.set("megamain-embed","1");u.searchParams.delete("megamain");window.location.replace(u.toString());}}</script>';

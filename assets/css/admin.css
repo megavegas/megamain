@@ -533,6 +533,38 @@ html.dark .mm-media-item img {
     color: var(--mm-brand);
 }
 
+.mm-color {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.mm-color input[type="color"] {
+    width: 46px;
+    height: 40px;
+    border: 1px solid var(--mm-line);
+    border-radius: 10px;
+    background: var(--mm-card);
+    padding: 4px;
+}
+.mm-tabs { margin-bottom: 16px; flex-wrap: wrap; }
+
+@media (min-width: 1025px) {
+    .mm-app.menu-pinned .mm-sidebar,
+    html[dir="rtl"] .mm-app.menu-pinned .mm-sidebar {
+        transform: none;
+        pointer-events: auto;
+        box-shadow: none;
+    }
+    .mm-app.menu-pinned .mm-main {
+        margin-inline-start: var(--mm-sidebar-w);
+    }
+    .mm-app.menu-pinned .mm-menu-toggle,
+    .mm-app.menu-pinned .mm-nav-close,
+    .mm-app.menu-pinned .mm-overlay {
+        display: none;
+    }
+}
+
 @media (max-width: 1024px) {
     .mm-grid { grid-template-columns: 1fr 1fr; }
     .mm-header { flex-wrap: wrap; }

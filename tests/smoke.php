@@ -38,7 +38,10 @@ megamain_assert(is_readable($root . '/modules/posts/module.php'), 'posts module'
 megamain_assert(is_readable($root . '/modules/updates/module.php'), 'updates module');
 $app = file_get_contents($root . '/assets/js/app.js');
 megamain_assert(strpos($app, 'بروزرسانی') !== false, 'updates ui');
-megamain_assert(strpos($app, 'تنظیمات مگامین') !== false, 'megamain settings ui');
+megamain_assert(strpos($app, 'تنظیمات پوسته ادمین') !== false, 'megamain settings ui');
+megamain_assert(strpos($app, 'حالت منو') !== false && strpos($app, 'رنگ اصلی') !== false, 'shell settings tabs');
+$pluginPhp = file_get_contents($root . '/includes/class-megamain-plugin.php');
+megamain_assert(strpos($pluginPhp, 'function shell_css') !== false && strpos($pluginPhp, 'menu_mode') !== false, 'shell settings defaults');
 megamain_assert(is_readable($root . '/core/class-megamain-security.php'), 'security core');
 megamain_assert(is_readable($root . '/core/class-megamain-updater.php'), 'updater core');
 megamain_assert(is_readable($root . '/assets/js/tinymce-bridge.js'), 'tinymce bridge');

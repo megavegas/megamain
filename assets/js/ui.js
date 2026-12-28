@@ -146,7 +146,16 @@
         return parts[0] + '/' + String(parts[1]).padStart(2, '0') + '/' + String(parts[2]).padStart(2, '0');
     }
 
+    function jalaliOn() {
+        var shell = (window.MegaMainBoot && window.MegaMainBoot.shell) || {};
+        return !(shell.jalali === '0' || shell.jalali === 0 || shell.jalali === false);
+    }
+
     function DatePicker(props) {
+        if (!jalaliOn()) {
+            var iso = latinDigits(props.value || '').replace(/\//g, '-').slice(0, 10);
+            return html`<input className="mm-input" type="date" value=${iso} onInput=${function (e) { props.onChange(e.target.value); }} />`;
+        }
         var value = latinDigits(props.value || '');
         var parsed = value.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);
         var today = todayJalali().split('/');

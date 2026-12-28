@@ -116,7 +116,7 @@ class MegaMain_Rest
                 'url' => home_url('/'),
                 'admin' => admin_url(),
                 'locale' => determine_locale(),
-                'rtl' => is_rtl() || MegaMain_Plugin::locale_is_fa(),
+                'rtl' => MegaMain_Plugin::is_rtl_shell(),
                 'fa' => MegaMain_Plugin::locale_is_fa(),
             ),
             'caps' => array(
@@ -131,6 +131,7 @@ class MegaMain_Rest
             ),
             'menu' => MegaMain_Menu::tree(),
             'plugin' => MegaMain_Plugin::settings(),
+            'shell' => MegaMain_Plugin::shell(),
             'roles' => $this->role_options(),
             'modules' => MegaMain_Modules::ids(),
             'update' => MegaMain_Updater::status(false),
@@ -217,7 +218,7 @@ class MegaMain_Rest
         $payload['excerpt'] = $post->post_excerpt;
         $payload['categories'] = wp_get_post_categories($post->ID);
         $payload['tags'] = wp_get_post_tags($post->ID, array('fields' => 'ids'));
-        $payload['date'] = MegaMain_Jalali::format_mysql($post->post_date, false);
+        $payload['date'] = MegaMain_Plugin::format_date($post->post_date, false);
         $payload['date_iso'] = substr($post->post_date, 0, 10);
         $payload['slug'] = $post->post_name;
         $payload['comment_status'] = $post->comment_status;
@@ -258,7 +259,7 @@ class MegaMain_Rest
         );
         $jalali = (string) $request->get_param('date');
         if ($jalali !== '') {
-            $mysql = MegaMain_Jalali::jalali_to_mysql($jalali, current_time('H:i:s'));
+            $mysql = MegaMain_Plugin::input_to_mysql($jalali, current_time('H:i:s'));
             if ($mysql !== '') {
                 $data['post_date'] = $mysql;
                 $data['post_date_gmt'] = get_gmt_from_date($mysql);
@@ -648,6 +649,24 @@ class MegaMain_Rest
             'classic_fallback' => $plugin['classic_fallback'],
             'auto_update' => isset($plugin['auto_update']) ? $plugin['auto_update'] : '1',
             'disabled_modules' => isset($plugin['disabled_modules']) && is_array($plugin['disabled_modules']) ? $plugin['disabled_modules'] : array(),
+            'theme_mode' => $plugin['theme_mode'],
+            'brand_color' => $plugin['brand_color'],
+            'light_bg' => $plugin['light_bg'],
+            'light_card' => $plugin['light_card'],
+            'dark_bg' => $plugin['dark_bg'],
+            'dark_card' => $plugin['dark_card'],
+            'radius' => (int) $plugin['radius'],
+            'sidebar_width' => (int) $plugin['sidebar_width'],
+            'direction' => $plugin['direction'],
+            'menu_mode' => $plugin['menu_mode'],
+            'menu_search' => $plugin['menu_search'],
+            'menu_icons' => $plugin['menu_icons'],
+            'header_updates' => $plugin['header_updates'],
+            'header_site' => $plugin['header_site'],
+            'header_theme' => $plugin['header_theme'],
+            'header_user' => $plugin['header_user'],
+            'show_version' => $plugin['show_version'],
+            'jalali' => $plugin['jalali'],
             'siteurl' => get_option('siteurl'),
             'home' => get_option('home'),
             'WPLANG' => get_option('WPLANG'),
@@ -709,13 +728,17 @@ class MegaMain_Rest
         update_option('comment_moderation', $request->get_param('comment_moderation') ? 1 : 0);
 
         $plugin = MegaMain_Plugin::settings();
-        $plugin['takeover'] = $this->flag_on($request->get_param('takeover')) ? '1' : '0';
-        $plugin['classic_fallback'] = $this->flag_on($request->get_param('classic_fallback')) ? '1' : '0';
-        $plugin['auto_update'] = $this->flag_on($request->get_param('auto_update')) ? '1' : '0';
+        if ($request->get_param('takeover') !== null) {
+            $plugin['takeover'] = $this->flag_on($request->get_param('takeover')) ? '1' : '0';
+        }
+        if ($request->get_param('auto_update') !== null) {
+            $plugin['auto_update'] = $this->flag_on($request->get_param('auto_update')) ? '1' : '0';
+        }
         $disabled = $request->get_param('disabled_modules');
         if (is_array($disabled)) {
             $plugin['disabled_modules'] = array_values(array_filter(array_map('sanitize_key', $disabled)));
         }
+        $plugin = $this->save_shell_settings($plugin, $request);
         update_option(MEGAMAIN_OPTION, $plugin);
 
         return $this->get_settings();
@@ -934,6 +957,38 @@ class MegaMain_Rest
         return $items;
     }
 
+    private function save_shell_settings($plugin, WP_REST_Request $request)
+    {
+        $defaults = MegaMain_Plugin::defaults();
+        if ($request->get_param('theme_mode') !== null) {
+            $plugin['theme_mode'] = MegaMain_Plugin::choice($request->get_param('theme_mode'), array('remember', 'light', 'dark', 'system'), $defaults['theme_mode']);
+        }
+        foreach (array('brand_color', 'light_bg', 'light_card', 'dark_bg', 'dark_card') as $color_key) {
+            if ($request->get_param($color_key) !== null) {
+                $fallback = !empty($plugin[$color_key]) ? $plugin[$color_key] : $defaults[$color_key];
+                $plugin[$color_key] = MegaMain_Plugin::sanitize_color($request->get_param($color_key), $fallback);
+            }
+        }
+        if ($request->get_param('radius') !== null) {
+            $plugin['radius'] = MegaMain_Plugin::clamp_int($request->get_param('radius'), 0, 32, $defaults['radius']);
+        }
+        if ($request->get_param('sidebar_width') !== null) {
+            $plugin['sidebar_width'] = MegaMain_Plugin::clamp_int($request->get_param('sidebar_width'), 220, 380, $defaults['sidebar_width']);
+        }
+        if ($request->get_param('direction') !== null) {
+            $plugin['direction'] = MegaMain_Plugin::choice($request->get_param('direction'), array('auto', 'rtl', 'ltr'), $defaults['direction']);
+        }
+        if ($request->get_param('menu_mode') !== null) {
+            $plugin['menu_mode'] = MegaMain_Plugin::choice($request->get_param('menu_mode'), array('offcanvas', 'pinned'), $defaults['menu_mode']);
+        }
+        foreach (array('menu_search', 'menu_icons', 'header_updates', 'header_site', 'header_theme', 'header_user', 'show_version', 'jalali') as $flag_key) {
+            if ($request->get_param($flag_key) !== null) {
+                $plugin[$flag_key] = $this->flag_on($request->get_param($flag_key)) ? '1' : '0';
+            }
+        }
+        return $plugin;
+    }
+
     private function module_choices()
     {
         $items = array();
@@ -1108,7 +1163,7 @@ class MegaMain_Rest
             'status' => $post->post_status,
             'type' => $post->post_type,
             'author' => $author ? $author->display_name : '',
-            'date' => MegaMain_Jalali::format_mysql($post->post_date, true),
+            'date' => MegaMain_Plugin::format_date($post->post_date, true),
             'date_iso' => $post->post_date,
             'link' => get_permalink($post),
             'edit' => get_edit_post_link($post->ID, 'raw'),
@@ -1125,7 +1180,7 @@ class MegaMain_Rest
             'mime' => $post->post_mime_type,
             'url' => $url,
             'thumb' => $thumb ? $thumb : $url,
-            'date' => MegaMain_Jalali::format_mysql($post->post_date, true),
+            'date' => MegaMain_Plugin::format_date($post->post_date, true),
         );
     }
 
@@ -1139,7 +1194,7 @@ class MegaMain_Rest
             'email' => $comment->comment_author_email,
             'content' => $comment->comment_content,
             'status' => wp_get_comment_status($comment),
-            'date' => MegaMain_Jalali::format_mysql($comment->comment_date, true),
+            'date' => MegaMain_Plugin::format_date($comment->comment_date, true),
         );
     }
 
@@ -1156,7 +1211,7 @@ class MegaMain_Rest
             'avatar' => get_avatar_url($user->ID, array('size' => 64)),
         );
         if ($detail) {
-            $payload['registered'] = MegaMain_Jalali::format_mysql($user->user_registered, true);
+            $payload['registered'] = MegaMain_Plugin::format_date($user->user_registered, true);
         }
         return $payload;
     }

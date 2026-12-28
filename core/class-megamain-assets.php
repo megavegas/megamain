@@ -24,6 +24,7 @@ class MegaMain_Assets
         wp_enqueue_style('megamain-fonts', self::url('assets/css/fonts.css'), array(), MEGAMAIN_VERSION);
         wp_enqueue_style('megamain-dates', self::url('assets/css/dates.css'), array('megamain-fonts'), MEGAMAIN_VERSION);
         wp_enqueue_script('megamain-dates', self::url('assets/js/dates.js'), array(), MEGAMAIN_VERSION, true);
+        wp_add_inline_script('megamain-dates', 'window.MegaMainShell=' . wp_json_encode(array('jalali' => MegaMain_Plugin::settings()['jalali'])) . ';', 'before');
         if (is_admin() || (isset($GLOBALS['pagenow']) && $GLOBALS['pagenow'] === 'wp-login.php')) {
             wp_enqueue_style('megamain-fa-light', self::url('assets/fontawesome/css/all.min.css'), array(), '6.7.2');
             wp_enqueue_style('megamain-fa-force-light', self::url('assets/css/icons.css'), array('megamain-fa-light'), MEGAMAIN_VERSION);
@@ -55,6 +56,7 @@ class MegaMain_Assets
         echo '<link rel="stylesheet" href="' . esc_url(self::url('assets/fontawesome/css/all.min.css') . '?ver=6.7.2') . '">';
         echo '<link rel="stylesheet" href="' . esc_url(self::url('assets/css/icons.css') . '?ver=' . MEGAMAIN_VERSION) . '">';
         echo '<link rel="stylesheet" href="' . esc_url(self::url('assets/css/admin.css') . '?ver=' . MEGAMAIN_VERSION) . '">';
+        echo '<style id="megamain-shell-vars">' . MegaMain_Plugin::shell_css() . '</style>';
     }
 
     public static function keep_fonts($tag, $handle)

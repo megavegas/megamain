@@ -25,6 +25,25 @@ class MegaMain_Rest
     public function hooks()
     {
         add_action('rest_api_init', array($this, 'routes'));
+        add_filter('rest_pre_dispatch', array($this, 'guard_update_lock'), 10, 3);
+    }
+
+    public function guard_update_lock($result, $server, $request)
+    {
+        if (!($request instanceof WP_REST_Request)) {
+            return $result;
+        }
+        $route = (string) $request->get_route();
+        if (strpos($route, '/megamain/v1') !== 0) {
+            return $result;
+        }
+        if (strpos($route, '/megamain/v1/megamain/update') === 0 || strpos($route, '/megamain/v1/updates/run') === 0) {
+            return $result;
+        }
+        if (get_transient('megamain_updating')) {
+            return new WP_Error('megamain_updating', 'مگامین در حال بروزرسانی است. چند لحظه دیگر دوباره تلاش کنید.', array('status' => 503));
+        }
+        return $result;
     }
 
     public function routes()

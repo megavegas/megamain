@@ -57,6 +57,9 @@ megamain_assert(strpos($app, 'MegaMainApi') !== false, 'react app uses API clien
 $api = file_get_contents($root . '/assets/js/api.js');
 megamain_assert(strpos($api, 'X-WP-Nonce') !== false, 'api sends rest nonce');
 megamain_assert(strpos($api, 'admin-ajax') === false, 'api client does not call admin-ajax');
+megamain_assert(strpos($api, 'JSON.parse') !== false && strpos($api, 'res.json()') === false, 'api reads json safely');
+$updater = file_get_contents($root . '/core/class-megamain-updater.php');
+megamain_assert(strpos($updater, 'REST_REQUEST') !== false && strpos($updater, 'wp_safe_redirect') !== false, 'updates skip rest requests');
 
 $rest = file_get_contents($root . '/includes/class-megamain-rest.php');
 megamain_assert(strpos($rest, 'megamain/v1') !== false, 'rest namespace');

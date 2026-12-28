@@ -186,14 +186,25 @@ class MegaMain_Updater
         if (empty($settings['auto_update']) || $settings['auto_update'] === '0') {
             return false;
         }
-        $rest = defined('REST_REQUEST') && REST_REQUEST;
-        if (!$from_cron && ((!$rest && !is_admin()) || !MegaMain_Security::is_admin_user())) {
+        if (!$from_cron && (!is_admin() || (defined('REST_REQUEST') && REST_REQUEST) || wp_doing_ajax() || !MegaMain_Security::is_admin_user())) {
             return false;
         }
         if (!self::has_update(false)) {
             return false;
         }
-        return self::run_upgrade();
+        $updated = self::run_upgrade();
+        if ($updated && !$from_cron && !headers_sent()) {
+            $uri = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '';
+            $path = (string) wp_parse_url($uri, PHP_URL_PATH);
+            $query = (string) wp_parse_url($uri, PHP_URL_QUERY);
+            $target = home_url($path !== '' ? $path : '/wp-admin/');
+            if ($query !== '') {
+                $target .= '?' . $query;
+            }
+            wp_safe_redirect($target);
+            exit;
+        }
+        return $updated;
     }
 
     public static function status($force = false)

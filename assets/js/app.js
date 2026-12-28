@@ -194,17 +194,6 @@
                 res.menu = boot.menu;
             }
             setData(res);
-            var upd = res.update || {};
-            var auto = res.plugin && (res.plugin.auto_update === '1' || res.plugin.auto_update === 1 || res.plugin.auto_update === true);
-            if (upd.update_available && auto && !window.sessionStorage.getItem('mm-updating')) {
-                window.sessionStorage.setItem('mm-updating', '1');
-                Api.post('megamain/update', {}).then(function () {
-                    window.sessionStorage.removeItem('mm-updating');
-                    window.location.reload();
-                }).catch(function () {
-                    window.sessionStorage.removeItem('mm-updating');
-                });
-            }
         }).catch(function (err) { setError(err.message); });
         }, []);
 
@@ -409,6 +398,7 @@
 
         function load() {
             var qs = 'posts?type=' + encodeURIComponent(type) + '&status=' + encodeURIComponent(status) + '&page=' + page + '&search=' + encodeURIComponent(search);
+            setErr('');
             Api.get(qs).then(function (res) {
                 setItems(res.items || []);
                 setPages(res.pages || 1);

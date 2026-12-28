@@ -4,7 +4,7 @@ Tags: admin, dashboard, react, tailadmin, rest-api
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,10 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. پیشخوان را باز کنید.
 
 == Changelog ==
+
+= 1.4.1 =
+* بروزرسانی خودکار دیگر وسط درخواست‌های پیشخوان اجرا نمی‌شود
+* اگر پاسخ صفحه HTML باشد، فهرست دوباره خوانده می‌شود و پیام فارسی نشان داده می‌شود
 
 = 1.4.0 =
 * هماهنگی با megaTran، megaAi، MegaO، megaformG، ChangeMobile و پوسته MegaShell

@@ -18,8 +18,28 @@
         return sameOrigin(String(boot.rest || '')).replace(/\/$/, '') + '/' + String(path || '').replace(/^\//, '');
     }
 
-    function request(path, options) {
+    function parseBody(text) {
+        var raw = String(text || '').replace(/^\uFEFF/, '').trim();
+        if (!raw) {
+            return null;
+        }
+        if (raw.charAt(0) !== '{' && raw.charAt(0) !== '[') {
+            var err = new Error('پاسخ سرور کامل نرسید. صفحه را دوباره باز کنید.');
+            err.html = true;
+            throw err;
+        }
+        try {
+            return JSON.parse(raw);
+        } catch (e) {
+            var bad = new Error('پاسخ سرور خوانده نشد. صفحه را دوباره باز کنید.');
+            bad.html = true;
+            throw bad;
+        }
+    }
+
+    function request(path, options, attempt) {
         options = options || {};
+        attempt = attempt || 0;
         var headers = options.headers || {};
         headers['X-WP-Nonce'] = boot.nonce;
         if (!(options.body instanceof FormData) && options.body && typeof options.body !== 'string') {
@@ -28,13 +48,27 @@
         }
         options.headers = headers;
         options.credentials = 'same-origin';
+        var method = String(options.method || 'GET').toUpperCase();
         return fetch(url(path), options).then(function (res) {
-            return res.json().then(function (data) {
+            return res.text().then(function (text) {
+                var data;
+                try {
+                    data = parseBody(text);
+                } catch (parseErr) {
+                    if (method === 'GET' && attempt < 1) {
+                        return request(path, options, attempt + 1);
+                    }
+                    parseErr.status = res.status;
+                    throw parseErr;
+                }
                 if (!res.ok) {
                     var msg = (data && (data.message || data.code)) || 'درخواست ناموفق بود';
                     var err = new Error(msg);
                     err.status = res.status;
                     err.data = data;
+                    if (res.status === 503 && method === 'GET' && attempt < 1) {
+                        return request(path, options, attempt + 1);
+                    }
                     throw err;
                 }
                 return data;

@@ -54,6 +54,7 @@ megamain_live_assert(!empty($boot['menu']) && is_array($boot['menu']), 'bootstra
 megamain_live_assert(!empty($boot['user']['id']), 'bootstrap user');
 megamain_live_assert(!empty($boot['editor']['tinymce']), 'bootstrap tinymce');
 megamain_live_assert(!empty($boot['update']['current']), 'bootstrap version check');
+megamain_live_assert(!empty($boot['companions']) && is_array($boot['companions']), 'bootstrap companions');
 
 list($status, $dash) = megamain_rest('GET', '/megamain/v1/dashboard');
 megamain_live_assert($status === 200 && !empty($dash['cards']), 'dashboard cards');

@@ -116,6 +116,7 @@ class MegaMain_Rest
             'modules' => MegaMain_Modules::ids(),
             'update' => MegaMain_Updater::status(false),
             'editor' => MegaMain_Assets::editor_boot(),
+            'companions' => MegaMain_Companions::status(),
         ));
     }
 
@@ -932,7 +933,7 @@ class MegaMain_Rest
             }
             $items[] = array(
                 'value' => sanitize_key($data['id']),
-                'label' => !empty($data['title']) ? $data['title'] : $data['id'],
+                'label' => !empty($data['title']) ? $data['title'] : (!empty($data['name']) ? $data['name'] : $data['id']),
             );
         }
         return $items;

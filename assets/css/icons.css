@@ -1,12 +1,14 @@
-.fa,
-.fas,
-.far,
-.fal,
-.fa-solid,
-.fa-regular,
-.fa-light,
-.fa-classic,
-i[class*="fa-"] {
+body.megamain-body .fa,
+body.megamain-body .fas,
+body.megamain-body .far,
+body.megamain-body .fal,
+body.megamain-body .fa-solid,
+body.megamain-body .fa-regular,
+body.megamain-body .fa-light,
+body.megamain-body .fa-classic,
+body.megamain-body i[class*="fa-"],
+body.login .fa,
+body.login i[class*="fa-"] {
     font-family: "Font Awesome 6 Pro" !important;
     font-weight: 300 !important;
     font-style: normal;

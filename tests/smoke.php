@@ -42,6 +42,9 @@ megamain_assert(strpos($app, 'تنظیمات مگامین') !== false, 'megamain
 megamain_assert(is_readable($root . '/core/class-megamain-security.php'), 'security core');
 megamain_assert(is_readable($root . '/core/class-megamain-updater.php'), 'updater core');
 megamain_assert(is_readable($root . '/assets/js/tinymce-bridge.js'), 'tinymce bridge');
+megamain_assert(is_readable($root . '/assets/js/embed.js'), 'embed bridge');
+megamain_assert(is_readable($root . '/core/class-megamain-companions.php'), 'companions core');
+megamain_assert(is_readable($root . '/modules/companions/module.php'), 'companions module');
 megamain_assert(strpos($app, 'محتوا') !== false && strpos($app, 'سئو') !== false && strpos($app, 'نمایش') !== false, 'editor tabs');
 megamain_assert(strpos($app, 'TinyBox') !== false, 'tinymce editor ui');
 $updater = file_get_contents($root . '/core/class-megamain-updater.php');

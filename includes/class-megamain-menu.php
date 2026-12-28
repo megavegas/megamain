@@ -173,6 +173,10 @@ class MegaMain_Menu
             return array('screen' => 'editor', 'post_type' => $type, 'id' => 0);
         }
         if ($file === 'post.php' && !empty($query['post'])) {
+            $post = get_post((int) $query['post']);
+            if ($post && !in_array($post->post_type, array('post', 'page'), true)) {
+                return array('screen' => 'classic', 'url' => $url);
+            }
             return array('screen' => 'editor', 'id' => (int) $query['post']);
         }
         if ($file === 'upload.php') {
@@ -203,6 +207,9 @@ class MegaMain_Menu
             return array('screen' => 'themes');
         }
         if ($file === 'options-general.php' || $file === 'options-writing.php' || $file === 'options-reading.php' || $file === 'options-discussion.php' || $file === 'options-media.php' || $file === 'options-permalink.php' || $file === 'options-privacy.php') {
+            if (!empty($query['page'])) {
+                return array('screen' => 'classic', 'url' => $url);
+            }
             return array('screen' => 'settings');
         }
         if ($file === 'update-core.php' || $file === 'update.php') {
@@ -210,6 +217,9 @@ class MegaMain_Menu
         }
         if ($file === 'edit-tags.php') {
             $tax = isset($query['taxonomy']) ? $query['taxonomy'] : 'category';
+            if (!in_array($tax, array('category', 'post_tag'), true)) {
+                return array('screen' => 'classic', 'url' => $url);
+            }
             return array('screen' => 'terms', 'taxonomy' => $tax);
         }
         if ($file === 'admin.php' && !empty($query['page']) && $query['page'] === 'megamain') {

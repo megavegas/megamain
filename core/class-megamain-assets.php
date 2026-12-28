@@ -22,10 +22,12 @@ class MegaMain_Assets
     public static function enqueue_site()
     {
         wp_enqueue_style('megamain-fonts', self::url('assets/css/fonts.css'), array(), MEGAMAIN_VERSION);
-        wp_enqueue_style('megamain-fa-light', self::url('assets/fontawesome/css/all.min.css'), array(), '6.7.2');
-        wp_enqueue_style('megamain-fa-force-light', self::url('assets/css/icons.css'), array('megamain-fa-light'), MEGAMAIN_VERSION);
         wp_enqueue_style('megamain-dates', self::url('assets/css/dates.css'), array('megamain-fonts'), MEGAMAIN_VERSION);
         wp_enqueue_script('megamain-dates', self::url('assets/js/dates.js'), array(), MEGAMAIN_VERSION, true);
+        if (is_admin() || (isset($GLOBALS['pagenow']) && $GLOBALS['pagenow'] === 'wp-login.php')) {
+            wp_enqueue_style('megamain-fa-light', self::url('assets/fontawesome/css/all.min.css'), array(), '6.7.2');
+            wp_enqueue_style('megamain-fa-force-light', self::url('assets/css/icons.css'), array('megamain-fa-light'), MEGAMAIN_VERSION);
+        }
     }
 
     public static function url($relative)
@@ -58,6 +60,46 @@ class MegaMain_Assets
     public static function keep_fonts($tag, $handle)
     {
         return $tag;
+    }
+
+    public static function embed_redirect($url)
+    {
+        $url = (string) $url;
+        if ($url === '' || empty($_SERVER['HTTP_HOST'])) {
+            return $url;
+        }
+        $parts = wp_parse_url($url);
+        if (!is_array($parts)) {
+            return $url;
+        }
+        $host = isset($parts['host']) ? strtolower($parts['host']) : '';
+        $current = strtolower(sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])));
+        $current_host = strtolower((string) wp_parse_url('http://' . $current, PHP_URL_HOST));
+        $site_host = strtolower((string) wp_parse_url(site_url(), PHP_URL_HOST));
+        $home_host = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
+        $local = in_array($current_host, array('localhost', '127.0.0.1'), true);
+        $allowed = array_filter(array($current_host, $site_host, $home_host));
+        if ($local) {
+            $allowed[] = 'localhost';
+            $allowed[] = '127.0.0.1';
+        }
+        if ($host !== '' && !in_array($host, $allowed, true)) {
+            return $url;
+        }
+        $path = isset($parts['path']) ? $parts['path'] : '';
+        if ($path === '' || strpos($path, '/wp-admin') === false) {
+            return $url;
+        }
+        if (substr($path, -9) === '/wp-admin' || substr($path, -10) === '/wp-admin/') {
+            $path = rtrim($path, '/') . '/index.php';
+        }
+        $scheme = is_ssl() ? 'https://' : 'http://';
+        $query = isset($parts['query']) ? $parts['query'] : '';
+        $fragment = isset($parts['fragment']) ? '#' . $parts['fragment'] : '';
+        if (strpos($path, 'admin-ajax.php') === false && strpos($query, 'megamain-embed=') === false) {
+            $query = $query === '' ? 'megamain-embed=1' : $query . '&megamain-embed=1';
+        }
+        return $scheme . $current . $path . ($query !== '' ? '?' . $query : '') . $fragment;
     }
 
     public static function same_origin($url)

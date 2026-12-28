@@ -29,6 +29,7 @@ class MegaMain_Admin
         add_action('admin_menu', array($this, 'maybe_render_app'), 99999);
         add_action('admin_enqueue_scripts', array($this, 'embed_assets'));
         add_filter('admin_body_class', array($this, 'embed_body_class'));
+        add_filter('wp_redirect', array($this, 'embed_redirect'), 99);
         add_action('wp_ajax_megamain_keepalive', array($this, 'keepalive'));
         add_action('admin_init', array($this, 'deny_classic_for_non_admin'), 1);
     }
@@ -124,12 +125,26 @@ class MegaMain_Admin
         return (bool) apply_filters('megamain_takeover', true);
     }
 
+    public function embed_request()
+    {
+        return isset($_GET['megamain-embed']) || isset($_POST['megamain-embed']);
+    }
+
+    public function embed_redirect($url)
+    {
+        if (!$this->embed_request() || !is_string($url) || $url === '') {
+            return $url;
+        }
+        return MegaMain_Assets::embed_redirect($url);
+    }
+
     public function embed_assets()
     {
         if (!isset($_GET['megamain-embed'])) {
             return;
         }
         wp_enqueue_style('megamain-embed', MegaMain_Assets::url('assets/css/embed.css'), array(), MEGAMAIN_VERSION);
+        wp_enqueue_script('megamain-embed', MegaMain_Assets::url('assets/js/embed.js'), array(), MEGAMAIN_VERSION, true);
     }
 
     public function embed_body_class($classes)
@@ -189,6 +204,7 @@ class MegaMain_Admin
         MegaMain_Assets::admin_head_links();
         echo '</head><body class="megamain-body">';
         echo '<div id="megamain-root"></div>';
+        echo '<script>if(window.parent!==window){var u=new URL(window.location.href);if(u.searchParams.get("megamain-embed")!=="1"){u.searchParams.set("megamain-embed","1");u.searchParams.delete("megamain");window.location.replace(u.toString());}}</script>';
         echo '<script>window.MegaMainBoot = ' . wp_json_encode($boot) . ';</script>';
         echo '<script src="' . esc_url(MegaMain_Assets::url('assets/vendor/react.production.min.js') . '?ver=18.3.1') . '"></script>';
         echo '<script src="' . esc_url(MegaMain_Assets::url('assets/vendor/react-dom.production.min.js') . '?ver=18.3.1') . '"></script>';

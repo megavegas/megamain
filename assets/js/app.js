@@ -28,22 +28,35 @@
         { value: 'trash', label: 'زباله‌دان' }
     ];
 
+    function parseRouteFrom(href) {
+        var parsed = new URL(href, window.location.origin);
+        var path = parsed.pathname.split('/').pop();
+        var q = parsed.searchParams;
+        return parseRouteParts(path, q, parsed.toString());
+    }
+
     function parseRoute() {
-        var path = window.location.pathname.split('/').pop();
-        var q = new URLSearchParams(window.location.search);
+        return parseRouteFrom(window.location.href);
+    }
+
+    function parseRouteParts(path, q, href) {
         if (path === 'index.php' || path === 'wp-admin' || path === '') return { screen: 'dashboard' };
         if (path === 'edit.php') {
             var type = q.get('post_type') || 'post';
             if (type === 'page') return { screen: 'pages', post_type: 'page' };
             if (type === 'post') return { screen: 'posts', post_type: 'post' };
-            return { screen: 'classic', url: window.location.href };
+            return { screen: 'classic', url: href };
         }
         if (path === 'post-new.php') {
             var newType = q.get('post_type') || 'post';
-            if (newType !== 'post' && newType !== 'page') return { screen: 'classic', url: window.location.href };
+            if (newType !== 'post' && newType !== 'page') return { screen: 'classic', url: href };
             return { screen: 'editor', post_type: newType, id: 0 };
         }
-        if (path === 'post.php') return { screen: 'editor', id: parseInt(q.get('post') || '0', 10) };
+        if (path === 'post.php') {
+            var postType = q.get('post_type') || '';
+            if (postType && postType !== 'post' && postType !== 'page') return { screen: 'classic', url: href };
+            return { screen: 'editor', id: parseInt(q.get('post') || '0', 10) };
+        }
         if (path === 'upload.php' || path === 'media-new.php') return { screen: 'media' };
         if (path === 'edit-comments.php') return { screen: 'comments' };
         if (path === 'users.php') return { screen: 'users' };
@@ -52,11 +65,18 @@
         if (path === 'profile.php') return { screen: 'profile' };
         if (path === 'plugins.php') return { screen: 'plugins' };
         if (path === 'themes.php') return { screen: 'themes' };
-        if (path === 'options-general.php' || path === 'options-writing.php' || path === 'options-reading.php' || path === 'options-discussion.php' || path === 'options-media.php' || path === 'options-permalink.php' || path === 'options-privacy.php') return { screen: 'settings' };
+        if (path === 'options-general.php' || path === 'options-writing.php' || path === 'options-reading.php' || path === 'options-discussion.php' || path === 'options-media.php' || path === 'options-permalink.php' || path === 'options-privacy.php') {
+            if (q.get('page')) return { screen: 'classic', url: href };
+            return { screen: 'settings' };
+        }
         if (path === 'update-core.php' || path === 'update.php') return { screen: 'updates' };
-        if (path === 'edit-tags.php') return { screen: 'terms', taxonomy: q.get('taxonomy') || 'category' };
+        if (path === 'edit-tags.php') {
+            var tax = q.get('taxonomy') || 'category';
+            if (tax !== 'category' && tax !== 'post_tag') return { screen: 'classic', url: href };
+            return { screen: 'terms', taxonomy: tax };
+        }
         if (path === 'admin.php' && q.get('page') === 'megamain') return { screen: 'plugin' };
-        return { screen: 'classic', url: window.location.href };
+        return { screen: 'classic', url: href };
     }
 
     function menuIcon(id) {
@@ -73,6 +93,12 @@
         if (id.indexOf('tools.php') === 0) return 'fa-screwdriver-wrench';
         if (id.indexOf('update-core.php') === 0 || id.indexOf('updates') !== -1) return 'fa-arrows-rotate';
         if (id.indexOf('megamain') !== -1) return 'fa-table-layout';
+        if (id.indexOf('megatran') !== -1) return 'fa-language';
+        if (id.indexOf('megaai') !== -1) return 'fa-cloud';
+        if (id.indexOf('megao') !== -1) return 'fa-magnifying-glass';
+        if (id.indexOf('megaformg') !== -1) return 'fa-rectangle-list';
+        if (id.indexOf('changemobile') !== -1) return 'fa-mobile';
+        if (id.indexOf('megashell') !== -1 || id.indexOf('ms_') !== -1) return 'fa-layer-group';
         return 'fa-folder';
     }
 
@@ -87,7 +113,13 @@
     }
 
     function App() {
-        var _a = useState(parseRoute()), route = _a[0], setRoute = _a[1];
+        var _a = useState(function () {
+            var route = parseRoute();
+            if (boot.route && boot.route.screen === 'classic' && route.screen !== 'classic') {
+                return { screen: 'classic', url: boot.route.url || window.location.href };
+            }
+            return route;
+        }), route = _a[0], setRoute = _a[1];
         var _b = useState(null), data = _b[0], setData = _b[1];
         var _c = useState(''), error = _c[0], setError = _c[1];
         var _d = useState(''), toast = _d[0], setToast = _d[1];
@@ -118,6 +150,29 @@
         useEffect(function () {
             function onPop() { setRoute(parseRoute()); }
             window.addEventListener('popstate', onPop);
+            function onEmbed(ev) {
+                if (!ev.data || !ev.data.megamainEmbed || !ev.data.href) return;
+                var local = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+                var fromLocal = false;
+                try {
+                    var originHost = new URL(ev.origin).hostname;
+                    fromLocal = originHost === 'localhost' || originHost === '127.0.0.1';
+                } catch (e) {}
+                if (ev.origin !== window.location.origin && !(local && fromLocal)) return;
+                var clean = new URL(ev.data.href, window.location.origin);
+                if (local && (clean.hostname === 'localhost' || clean.hostname === '127.0.0.1')) {
+                    clean.protocol = window.location.protocol;
+                    clean.host = window.location.host;
+                }
+                if (clean.origin !== window.location.origin) return;
+                clean.searchParams.delete('megamain-embed');
+                var nextHref = clean.toString();
+                if (nextHref === window.location.href) return;
+                var next = parseRouteFrom(nextHref);
+                window.history.replaceState({}, '', nextHref);
+                setRoute(next.screen === 'classic' ? { screen: 'classic', url: nextHref } : next);
+            }
+            window.addEventListener('message', onEmbed);
             function onKey(ev) {
                 if ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === 'k') {
                     ev.preventDefault();
@@ -128,6 +183,7 @@
             window.addEventListener('keydown', onKey);
             return function () {
                 window.removeEventListener('popstate', onPop);
+                window.removeEventListener('message', onEmbed);
                 window.removeEventListener('keydown', onKey);
             };
         }, []);
@@ -451,6 +507,10 @@
             }
             setReady(false);
             Api.get('posts/' + id).then(function (res) {
+                if (res.type && res.type !== 'post' && res.type !== 'page') {
+                    props.go(adminUrl('post.php', { post: id, action: 'edit' }), { screen: 'classic', url: adminUrl('post.php', { post: id, action: 'edit' }) });
+                    return;
+                }
                 setForm({
                     title: res.title === '(بدون عنوان)' ? '' : res.title,
                     content: res.content || '',
@@ -865,9 +925,11 @@
         var _a = useState(null), form = _a[0], setForm = _a[1];
         var _b = useState(null), status = _b[0], setStatus = _b[1];
         var _c = useState(''), err = _c[0], setErr = _c[1];
+        var _d = useState([]), companions = _d[0], setCompanions = _d[1];
         useEffect(function () {
             Api.get('settings').then(setForm).catch(function (e) { setErr(e.message); });
             Api.get('megamain').then(setStatus).catch(function (e) { setErr(e.message); });
+            Api.get('bootstrap').then(function (res) { setCompanions(res.companions || []); }).catch(function () { setCompanions([]); });
         }, []);
         if (err) return html`<div className="mm-card">${err}</div>`;
         if (!form || !status) return html`<div className="mm-card">در حال خواندن تنظیمات مگامین…</div>`;
@@ -890,6 +952,15 @@
                             Api.post('megamain/update', {}).then(function (res) { setStatus(res.version || res); props.notify('مگامین بروز شد'); }).catch(function (e) { setErr(e.message); });
                         }}>بروزرسانی مگامین</button>` : html`<span className="mm-badge ok">به‌روز است</span>`}
                     </div>
+                </div>
+                <div className="mm-card" style=${{ marginBottom: '14px' }}>
+                    <h3>هماهنگی افزونه‌ها و پوسته</h3>
+                    ${companions.map(function (item) {
+                        return html`<div key=${item.id} style=${{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '8px 0', borderBottom: '1px solid var(--mm-line)' }}>
+                            <div><strong>${item.name}</strong><div className="mm-hint">${item.active ? 'فعال و هماهنگ' : (item.installed ? 'نصب شده و خاموش' : 'نصب نشده')}</div></div>
+                            ${item.active ? html`<button className="mm-btn" onClick=${function () { props.go(Api.sameOrigin(item.url), parseRouteFrom(item.url)); }}>باز کردن</button>` : null}
+                        </div>`;
+                    })}
                 </div>
                 <div className="mm-card mm-form">
                     <label><input type="checkbox" checked=${form.takeover === '1' || form.takeover === 1 || form.takeover === true} onChange=${function (e) { set('takeover', e.target.checked ? '1' : '0'); }} /> پوسته React فعال باشد</label>

@@ -47,8 +47,10 @@ class MegaMain_Plugin
             'disabled_modules' => array(),
         );
         update_option(MEGAMAIN_OPTION, array_merge($defaults, $current));
-        if (!wp_next_scheduled('megamain_cron_update')) {
-            wp_schedule_event(time() + 180, 'twicedaily', 'megamain_cron_update');
+        $event = function_exists('wp_get_scheduled_event') ? wp_get_scheduled_event('megamain_cron_update') : false;
+        if (!$event || empty($event->schedule) || $event->schedule !== 'hourly') {
+            wp_clear_scheduled_hook('megamain_cron_update');
+            wp_schedule_event(time() + 60, 'hourly', 'megamain_cron_update');
         }
     }
 

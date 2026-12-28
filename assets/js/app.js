@@ -9,6 +9,7 @@
     var useEffect = React.useEffect;
     var useMemo = React.useMemo;
     var useState = React.useState;
+    var useRef = React.useRef;
     var boot = Api.boot || {};
 
     var STATUS_OPTS = [
@@ -137,6 +138,17 @@
                 res.menu = boot.menu;
             }
             setData(res);
+            var upd = res.update || {};
+            var auto = res.plugin && (res.plugin.auto_update === '1' || res.plugin.auto_update === 1 || res.plugin.auto_update === true);
+            if (upd.update_available && auto && !window.sessionStorage.getItem('mm-updating')) {
+                window.sessionStorage.setItem('mm-updating', '1');
+                Api.post('megamain/update', {}).then(function () {
+                    window.sessionStorage.removeItem('mm-updating');
+                    window.location.reload();
+                }).catch(function () {
+                    window.sessionStorage.removeItem('mm-updating');
+                });
+            }
         }).catch(function (err) { setError(err.message); });
         }, []);
 
@@ -379,28 +391,108 @@
         `;
     }
 
+    var COMMENT_OPEN = [
+        { value: 'open', label: 'باز' },
+        { value: 'closed', label: 'بسته' }
+    ];
+
+    function emptySeo() {
+        return { title: '', description: '', focus: '', canonical: '', noindex: '0', nofollow: '0', og_title: '', og_description: '', og_image: '', faq: '', howto: '', queries: '' };
+    }
+
+    function TinyBox(props) {
+        var _s = useState(!!props.active), started = _s[0], setStarted = _s[1];
+        useEffect(function () {
+            if (props.active) setStarted(true);
+        }, [props.active]);
+        useEffect(function () {
+            if (!started || !props.ready) return;
+            var Tiny = window.MegaMainTiny;
+            if (Tiny) Tiny.mount(props.id, props.value || '', props.height || 420);
+            return function () {
+                if (window.MegaMainTiny) window.MegaMainTiny.unmount(props.id);
+            };
+        }, [props.id, props.ready, started]);
+        return html`<div className="mm-tinymce-wrap"><textarea id=${props.id} className="mm-textarea" defaultValue=${props.value || ''}></textarea></div>`;
+    }
+
     function Editor(props) {
         var id = props.route.id || 0;
         var type = props.route.post_type || 'post';
-        var _a = useState({ title: '', content: '', excerpt: '', status: 'draft', type: type, date: '' }), form = _a[0], setForm = _a[1];
+        var _a = useState({ title: '', content: '', excerpt: '', status: 'draft', type: type, date: '', slug: '', comment_status: 'open', seo: emptySeo() }), form = _a[0], setForm = _a[1];
         var _b = useState(''), err = _b[0], setErr = _b[1];
+        var _c = useState('content'), tab = _c[0], setTab = _c[1];
+        var _d = useState(!id), ready = _d[0], setReady = _d[1];
+        var formRef = useRef(form);
+        formRef.current = form;
+        var megao = !!(boot.editor && boot.editor.megao) || !!(window.MegaMainEditor && window.MegaMainEditor.megao);
+
+        function pullEditors(current) {
+            var next = Object.assign({}, current, { seo: Object.assign({}, current.seo || emptySeo()) });
+            var Tiny = window.MegaMainTiny;
+            if (!Tiny) return next;
+            if (window.tinymce && tinymce.get('mm-content')) next.content = Tiny.get('mm-content');
+            if (window.tinymce && tinymce.get('mm-excerpt')) next.excerpt = Tiny.get('mm-excerpt');
+            if (window.tinymce && tinymce.get('mm-seo-description')) {
+                var desc = Tiny.get('mm-seo-description');
+                if (megao) next.seo.description = desc;
+                else next.excerpt = desc;
+            }
+            if (window.tinymce && tinymce.get('mm-seo-faq')) next.seo.faq = Tiny.get('mm-seo-faq');
+            if (window.tinymce && tinymce.get('mm-seo-howto')) next.seo.howto = Tiny.get('mm-seo-howto');
+            return next;
+        }
+
         useEffect(function () {
             if (!id) {
-                setForm({ title: '', content: '', excerpt: '', status: 'draft', type: type, date: '' });
+                setForm({ title: '', content: '', excerpt: '', status: 'draft', type: type, date: '', slug: '', comment_status: 'open', seo: emptySeo() });
+                setReady(true);
                 return;
             }
+            setReady(false);
             Api.get('posts/' + id).then(function (res) {
-                setForm({ title: res.title === '(بدون عنوان)' ? '' : res.title, content: res.content || '', excerpt: res.excerpt || '', status: res.status || 'draft', type: res.type || type, date: UI.latinDigits(res.date || '') });
-            }).catch(function (e) { setErr(e.message); });
+                setForm({
+                    title: res.title === '(بدون عنوان)' ? '' : res.title,
+                    content: res.content || '',
+                    excerpt: res.excerpt || '',
+                    status: res.status || 'draft',
+                    type: res.type || type,
+                    date: UI.latinDigits(res.date || ''),
+                    slug: res.slug || '',
+                    comment_status: res.comment_status || 'open',
+                    seo: Object.assign(emptySeo(), res.seo || {})
+                });
+                setReady(true);
+            }).catch(function (e) { setErr(e.message); setReady(true); });
         }, [id]);
 
+        function changeTab(next) {
+            setForm(pullEditors(formRef.current));
+            setTab(next);
+            window.setTimeout(function () {
+                if (!window.tinymce) return;
+                tinymce.editors.forEach(function (ed) {
+                    try { ed.fire('ResizeEditor'); } catch (e) {}
+                });
+            }, 30);
+        }
+
         function save(nextStatus) {
-            var payload = Object.assign({}, form, { status: nextStatus || form.status, type: form.type || type });
+            var payload = pullEditors(formRef.current);
+            payload.status = nextStatus || payload.status;
+            payload.type = payload.type || type;
+            setForm(payload);
             var req = id ? Api.post('posts/' + id, payload) : Api.post('posts', payload);
             req.then(function (res) {
                 props.notify('ذخیره شد');
                 if (!id) props.go(Api.sameOrigin(res.edit), { screen: 'editor', id: res.id });
             }).catch(function (e) { setErr(e.message); });
+        }
+
+        function setSeo(key, value) {
+            var seo = Object.assign({}, form.seo || emptySeo());
+            seo[key] = value;
+            setForm(Object.assign({}, form, { seo: seo }));
         }
 
         return html`
@@ -414,19 +506,48 @@
                     </div>
                 </div>
                 ${err ? html`<div className="mm-card">${err}</div>` : null}
+                <div className="mm-tabs">
+                    <button type="button" className=${'mm-tab' + (tab === 'content' ? ' is-active' : '')} onClick=${function () { changeTab('content'); }}>محتوا</button>
+                    <button type="button" className=${'mm-tab' + (tab === 'seo' ? ' is-active' : '')} onClick=${function () { changeTab('seo'); }}>سئو</button>
+                    <button type="button" className=${'mm-tab' + (tab === 'display' ? ' is-active' : '')} onClick=${function () { changeTab('display'); }}>نمایش</button>
+                </div>
+                ${!ready ? html`<div className="mm-card">در حال خواندن نوشته…</div>` : html`
                 <div className="mm-card mm-form">
-                    <label>عنوان<input className="mm-input" value=${form.title} onInput=${function (e) { setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
-                    <label>متن<textarea className="mm-textarea" value=${form.content} onInput=${function (e) { setForm(Object.assign({}, form, { content: e.target.value })); }}></textarea></label>
-                    <label>چکیده<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.excerpt} onInput=${function (e) { setForm(Object.assign({}, form, { excerpt: e.target.value })); }}></textarea></label>
-                    <label>وضعیت<${UI.SearchSelect} value=${form.status} options=${SAVE_STATUS} onChange=${function (v) { setForm(Object.assign({}, form, { status: v })); }} /></label>
-                    <label>تاریخ<${UI.DatePicker} value=${form.date} onChange=${function (v) { setForm(Object.assign({}, form, { date: v })); }} /></label>
+                    <div className="mm-form" style=${{ display: tab === 'content' ? 'grid' : 'none' }}>
+                        <label>عنوان<input className="mm-input" value=${form.title} onInput=${function (e) { setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
+                        <label>متن<${TinyBox} id="mm-content" value=${form.content} height=${420} ready=${ready} active=${tab === 'content'} /></label>
+                        <label>چکیده<${TinyBox} id="mm-excerpt" value=${form.excerpt} height=${160} ready=${ready} active=${tab === 'content'} /></label>
+                    </div>
+                    <div className="mm-form" style=${{ display: tab === 'seo' ? 'grid' : 'none' }}>
+                        ${megao ? html`<div className="mm-seo-note">فیلدهای سئو مگائو برای همین نوشته ذخیره می‌شود.</div>` : html`<div className="mm-seo-note">مگائو نصب نیست. توضیح سئو در چکیده ذخیره می‌شود.</div>`}
+                        <label>عنوان سئو<input className="mm-input" value=${megao ? (form.seo.title || '') : form.title} onInput=${function (e) { megao ? setSeo('title', e.target.value) : setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
+                        <label>توضیح سئو<${TinyBox} id="mm-seo-description" value=${megao ? (form.seo.description || '') : form.excerpt} height=${160} ready=${ready} active=${tab === 'seo'} /></label>
+                        ${megao ? html`
+                            <label>کلمه کلیدی<input className="mm-input" value=${form.seo.focus || ''} onInput=${function (e) { setSeo('focus', e.target.value); }} /></label>
+                            <label>نشانی یکتا<input className="mm-input" value=${form.seo.canonical || ''} onInput=${function (e) { setSeo('canonical', e.target.value); }} /></label>
+                            <label>عنوان شبکه اجتماعی<input className="mm-input" value=${form.seo.og_title || ''} onInput=${function (e) { setSeo('og_title', e.target.value); }} /></label>
+                            <label>توضیح شبکه اجتماعی<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.seo.og_description || ''} onInput=${function (e) { setSeo('og_description', e.target.value); }}></textarea></label>
+                            <label>تصویر شبکه اجتماعی<input className="mm-input" value=${form.seo.og_image || ''} onInput=${function (e) { setSeo('og_image', e.target.value); }} /></label>
+                            <label>پرسش و پاسخ<${TinyBox} id="mm-seo-faq" value=${form.seo.faq || ''} height=${160} ready=${ready} active=${tab === 'seo'} /></label>
+                            <label>مراحل انجام<${TinyBox} id="mm-seo-howto" value=${form.seo.howto || ''} height=${160} ready=${ready} active=${tab === 'seo'} /></label>
+                            <label>عبارت‌های جستجو<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.seo.queries || ''} onInput=${function (e) { setSeo('queries', e.target.value); }}></textarea></label>
+                            <label><input type="checkbox" checked=${form.seo.noindex === '1'} onChange=${function (e) { setSeo('noindex', e.target.checked ? '1' : '0'); }} /> عدم نمایه</label>
+                            <label><input type="checkbox" checked=${form.seo.nofollow === '1'} onChange=${function (e) { setSeo('nofollow', e.target.checked ? '1' : '0'); }} /> عدم دنبال‌کردن پیوندها</label>
+                        ` : null}
+                    </div>
+                    <div className="mm-form" style=${{ display: tab === 'display' ? 'grid' : 'none' }}>
+                        <label>وضعیت<${UI.SearchSelect} value=${form.status} options=${SAVE_STATUS} onChange=${function (v) { setForm(Object.assign({}, form, { status: v })); }} /></label>
+                        <label>تاریخ<${UI.DatePicker} value=${form.date} onChange=${function (v) { setForm(Object.assign({}, form, { date: v })); }} /></label>
+                        <label>نامک<input className="mm-input" value=${form.slug} onInput=${function (e) { setForm(Object.assign({}, form, { slug: e.target.value })); }} /></label>
+                        <label>دیدگاه<${UI.SearchSelect} value=${form.comment_status} options=${COMMENT_OPEN} onChange=${function (v) { setForm(Object.assign({}, form, { comment_status: v })); }} /></label>
+                    </div>
                     ${id ? html`<button className="mm-btn mm-btn-danger" onClick=${function () {
                         Api.del('posts/' + id).then(function () {
                             props.notify('به زباله‌دان رفت');
                             props.go(adminUrl(type === 'page' ? 'edit.php' : 'edit.php', type === 'page' ? { post_type: 'page' } : null), { screen: type === 'page' ? 'pages' : 'posts', post_type: type });
                         }).catch(function (e) { setErr(e.message); });
                     }}>حذف</button>` : null}
-                </div>
+                </div>`}
             </div>
         `;
     }
@@ -760,6 +881,7 @@
                     <div>نسخه نصب‌شده: ${status.current}</div>
                     <div className="mm-hint">نسخه گیت: ${status.remote || 'نامشخص'}</div>
                     <div className="mm-hint">آخرین بررسی: ${status.checked_at || '—'}</div>
+                    ${status.error ? html`<div className="mm-hint">${status.error}</div>` : null}
                     <div className="mm-toolbar" style=${{ marginTop: '12px' }}>
                         <button className="mm-btn" onClick=${function () {
                             Api.post('megamain/check', {}).then(setStatus).catch(function (e) { setErr(e.message); });

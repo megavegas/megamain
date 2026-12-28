@@ -193,8 +193,10 @@ class MegaMain_Admin
         echo '<script src="' . esc_url(MegaMain_Assets::url('assets/vendor/react.production.min.js') . '?ver=18.3.1') . '"></script>';
         echo '<script src="' . esc_url(MegaMain_Assets::url('assets/vendor/react-dom.production.min.js') . '?ver=18.3.1') . '"></script>';
         echo '<script src="' . esc_url(MegaMain_Assets::url('assets/vendor/htm.umd.js') . '?ver=3.1.1') . '"></script>';
+        echo '<script src="' . esc_url(MegaMain_Assets::same_origin(includes_url('js/utils.min.js'))) . '"></script>';
         echo '<script src="' . esc_url(MegaMain_Assets::url('assets/js/api.js') . '?ver=' . MEGAMAIN_VERSION) . '"></script>';
         echo '<script src="' . esc_url(MegaMain_Assets::url('assets/js/ui.js') . '?ver=' . MEGAMAIN_VERSION) . '"></script>';
+        MegaMain_Assets::print_editor_scripts();
         echo '<script src="' . esc_url(MegaMain_Assets::url('assets/js/app.js') . '?ver=' . MEGAMAIN_VERSION) . '"></script>';
         echo '</body></html>';
     }

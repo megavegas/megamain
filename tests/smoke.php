@@ -41,6 +41,11 @@ megamain_assert(strpos($app, 'بروزرسانی') !== false, 'updates ui');
 megamain_assert(strpos($app, 'تنظیمات مگامین') !== false, 'megamain settings ui');
 megamain_assert(is_readable($root . '/core/class-megamain-security.php'), 'security core');
 megamain_assert(is_readable($root . '/core/class-megamain-updater.php'), 'updater core');
+megamain_assert(is_readable($root . '/assets/js/tinymce-bridge.js'), 'tinymce bridge');
+megamain_assert(strpos($app, 'محتوا') !== false && strpos($app, 'سئو') !== false && strpos($app, 'نمایش') !== false, 'editor tabs');
+megamain_assert(strpos($app, 'TinyBox') !== false, 'tinymce editor ui');
+$updater = file_get_contents($root . '/core/class-megamain-updater.php');
+megamain_assert(strpos($updater, 'api.github.com') !== false && strpos($updater, 'cdn.jsdelivr.net') !== false, 'git version fallbacks');
 
 $app = file_get_contents($root . '/assets/js/app.js');
 megamain_assert(strpos($app, 'admin-ajax') === false, 'react app does not call admin-ajax');

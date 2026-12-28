@@ -115,6 +115,7 @@ class MegaMain_Rest
             'roles' => $this->role_options(),
             'modules' => MegaMain_Modules::ids(),
             'update' => MegaMain_Updater::status(false),
+            'editor' => MegaMain_Assets::editor_boot(),
         ));
     }
 
@@ -198,6 +199,9 @@ class MegaMain_Rest
         $payload['tags'] = wp_get_post_tags($post->ID, array('fields' => 'ids'));
         $payload['date'] = MegaMain_Jalali::format_mysql($post->post_date, false);
         $payload['date_iso'] = substr($post->post_date, 0, 10);
+        $payload['slug'] = $post->post_name;
+        $payload['comment_status'] = $post->comment_status;
+        $payload['seo'] = $this->seo_payload($post->ID);
         return rest_ensure_response($payload);
     }
 
@@ -227,8 +231,8 @@ class MegaMain_Rest
 
         $data = array(
             'post_title' => $title,
-            'post_content' => $content,
-            'post_excerpt' => $excerpt,
+            'post_content' => wp_kses_post($content),
+            'post_excerpt' => wp_kses_post($excerpt),
             'post_status' => $status,
             'post_type' => $type ? $type : 'post',
         );
@@ -255,11 +259,23 @@ class MegaMain_Rest
         if (is_array($cats) && $type !== 'page') {
             wp_set_post_categories($result, array_map('intval', $cats));
         }
+        $slug = sanitize_title((string) $request->get_param('slug'));
+        if ($slug !== '') {
+            wp_update_post(array('ID' => $result, 'post_name' => $slug));
+        }
+        $comment_status = sanitize_key((string) $request->get_param('comment_status'));
+        if (in_array($comment_status, array('open', 'closed'), true)) {
+            wp_update_post(array('ID' => $result, 'comment_status' => $comment_status));
+        }
+        $this->save_seo($result, $request);
 
         $post = get_post($result);
         $payload = $this->post_payload($post);
         $payload['content'] = $post->post_content;
         $payload['excerpt'] = $post->post_excerpt;
+        $payload['slug'] = $post->post_name;
+        $payload['comment_status'] = $post->comment_status;
+        $payload['seo'] = $this->seo_payload($post->ID);
         return rest_ensure_response($payload);
     }
 
@@ -1017,6 +1033,49 @@ class MegaMain_Rest
             }
         }
         return rest_ensure_response(array('items' => array_slice($hits, 0, 20)));
+    }
+
+    private function seo_payload($post_id)
+    {
+        $megao = class_exists('MegaO_SEO');
+        return array(
+            'engine' => $megao ? 'megao' : 'core',
+            'title' => $megao ? (string) get_post_meta($post_id, '_megao_title', true) : '',
+            'description' => $megao ? (string) get_post_meta($post_id, '_megao_description', true) : '',
+            'focus' => $megao ? (string) get_post_meta($post_id, '_megao_focus', true) : '',
+            'canonical' => $megao ? (string) get_post_meta($post_id, '_megao_canonical', true) : '',
+            'noindex' => $megao ? (string) get_post_meta($post_id, '_megao_noindex', true) : '0',
+            'nofollow' => $megao ? (string) get_post_meta($post_id, '_megao_nofollow', true) : '0',
+            'og_title' => $megao ? (string) get_post_meta($post_id, '_megao_og_title', true) : '',
+            'og_description' => $megao ? (string) get_post_meta($post_id, '_megao_og_description', true) : '',
+            'og_image' => $megao ? (string) get_post_meta($post_id, '_megao_og_image', true) : '',
+            'faq' => $megao ? (string) get_post_meta($post_id, '_megao_faq', true) : '',
+            'howto' => $megao ? (string) get_post_meta($post_id, '_megao_howto', true) : '',
+            'queries' => $megao ? (string) get_post_meta($post_id, '_megao_queries', true) : '',
+        );
+    }
+
+    private function save_seo($post_id, WP_REST_Request $request)
+    {
+        $seo = $request->get_param('seo');
+        if (!is_array($seo)) {
+            return;
+        }
+        if (!class_exists('MegaO_SEO')) {
+            return;
+        }
+        update_post_meta($post_id, '_megao_title', sanitize_text_field(isset($seo['title']) ? $seo['title'] : ''));
+        update_post_meta($post_id, '_megao_description', sanitize_textarea_field(isset($seo['description']) ? $seo['description'] : ''));
+        update_post_meta($post_id, '_megao_focus', sanitize_text_field(isset($seo['focus']) ? $seo['focus'] : ''));
+        update_post_meta($post_id, '_megao_canonical', esc_url_raw(isset($seo['canonical']) ? $seo['canonical'] : ''));
+        update_post_meta($post_id, '_megao_noindex', !empty($seo['noindex']) && $seo['noindex'] !== '0' ? '1' : '0');
+        update_post_meta($post_id, '_megao_nofollow', !empty($seo['nofollow']) && $seo['nofollow'] !== '0' ? '1' : '0');
+        update_post_meta($post_id, '_megao_og_title', sanitize_text_field(isset($seo['og_title']) ? $seo['og_title'] : ''));
+        update_post_meta($post_id, '_megao_og_description', sanitize_textarea_field(isset($seo['og_description']) ? $seo['og_description'] : ''));
+        update_post_meta($post_id, '_megao_og_image', esc_url_raw(isset($seo['og_image']) ? $seo['og_image'] : ''));
+        update_post_meta($post_id, '_megao_faq', sanitize_textarea_field(isset($seo['faq']) ? wp_strip_all_tags($seo['faq']) : ''));
+        update_post_meta($post_id, '_megao_howto', sanitize_textarea_field(isset($seo['howto']) ? wp_strip_all_tags($seo['howto']) : ''));
+        update_post_meta($post_id, '_megao_queries', sanitize_textarea_field(isset($seo['queries']) ? $seo['queries'] : ''));
     }
 
     private function post_payload($post)

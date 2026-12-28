@@ -286,6 +286,38 @@ a { color: var(--mm-brand); text-decoration: none; }
 
 .mm-textarea { min-height: 220px; resize: vertical; }
 
+.mm-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.mm-tab {
+    border: 1px solid var(--mm-line);
+    background: var(--mm-card);
+    color: var(--mm-text);
+    border-radius: 10px;
+    padding: 8px 14px;
+    cursor: pointer;
+}
+
+.mm-tab.is-active {
+    background: var(--mm-brand);
+    color: #fff;
+    border-color: transparent;
+}
+
+.mm-tinymce-wrap .mce-tinymce {
+    border-radius: 12px !important;
+    overflow: hidden;
+}
+
+.mm-seo-note {
+    color: var(--mm-muted);
+    font-size: 13px;
+}
+
 .mm-media-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

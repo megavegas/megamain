@@ -52,6 +52,8 @@ list($status, $boot) = megamain_rest('GET', '/megamain/v1/bootstrap');
 megamain_live_assert($status === 200, 'bootstrap status');
 megamain_live_assert(!empty($boot['menu']) && is_array($boot['menu']), 'bootstrap menu');
 megamain_live_assert(!empty($boot['user']['id']), 'bootstrap user');
+megamain_live_assert(!empty($boot['editor']['tinymce']), 'bootstrap tinymce');
+megamain_live_assert(!empty($boot['update']['current']), 'bootstrap version check');
 
 list($status, $dash) = megamain_rest('GET', '/megamain/v1/dashboard');
 megamain_live_assert($status === 200 && !empty($dash['cards']), 'dashboard cards');
@@ -71,6 +73,17 @@ if (!empty($created['id'])) {
     $created_id = (int) $created['id'];
     list($status, $one) = megamain_rest('GET', '/megamain/v1/posts/' . $created_id);
     megamain_live_assert($status === 200 && $one['title'] === 'مگامین آزمایش', 'read created post');
+    megamain_live_assert(isset($one['seo']) && isset($one['slug']), 'editor seo and slug');
+    if (!empty($one['seo']['engine']) && $one['seo']['engine'] === 'megao') {
+        list($status, $saved) = megamain_rest('POST', '/megamain/v1/posts/' . $created_id, array(
+            'title' => 'مگامین آزمایش',
+            'content' => '<p>متن آزمایشی</p>',
+            'status' => 'draft',
+            'slug' => 'megamain-test',
+            'seo' => array('title' => 'عنوان سئو', 'description' => 'توضیح سئو', 'focus' => 'مگامین'),
+        ));
+        megamain_live_assert($status === 200 && !empty($saved['seo']['title']) && $saved['seo']['title'] === 'عنوان سئو', 'save megao seo');
+    }
     list($status, $deleted) = megamain_rest('DELETE', '/megamain/v1/posts/' . $created_id);
     megamain_live_assert($status === 200 && !empty($deleted['deleted']), 'trash created post');
     wp_delete_post($created_id, true);

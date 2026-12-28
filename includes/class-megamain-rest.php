@@ -1,0 +1,961 @@
+<?php
+/**
+ * REST API used by the React admin. The SPA never talks to admin-ajax.
+ *
+ * @package MegaMain
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+class MegaMain_Rest
+{
+    /** @var self|null */
+    private static $instance = null;
+
+    public static function instance()
+    {
+        if (self::$instance === null) {
+            self::$instance = new self();
+        }
+        return self::$instance;
+    }
+
+    public function hooks()
+    {
+        add_action('rest_api_init', array($this, 'routes'));
+    }
+
+    public function routes()
+    {
+        $ns = 'megamain/v1';
+
+        register_rest_route($ns, '/bootstrap', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'bootstrap'),
+            'permission_callback' => array($this, 'can_read'),
+        ));
+        register_rest_route($ns, '/dashboard', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'dashboard'),
+            'permission_callback' => array($this, 'can_read'),
+        ));
+        register_rest_route($ns, '/posts', array(
+            array(
+                'methods' => 'GET',
+                'callback' => array($this, 'list_posts'),
+                'permission_callback' => array($this, 'can_edit_posts'),
+            ),
+            array(
+                'methods' => 'POST',
+                'callback' => array($this, 'save_post'),
+                'permission_callback' => array($this, 'can_edit_posts'),
+            ),
+        ));
+        register_rest_route($ns, '/posts/(?P<id>\d+)', array(
+            array(
+                'methods' => 'GET',
+                'callback' => array($this, 'get_post'),
+                'permission_callback' => array($this, 'can_edit_posts'),
+            ),
+            array(
+                'methods' => 'POST',
+                'callback' => array($this, 'save_post'),
+                'permission_callback' => array($this, 'can_edit_posts'),
+            ),
+            array(
+                'methods' => 'DELETE',
+                'callback' => array($this, 'delete_post'),
+                'permission_callback' => array($this, 'can_edit_posts'),
+            ),
+        ));
+        register_rest_route($ns, '/media', array(
+            array(
+                'methods' => 'GET',
+                'callback' => array($this, 'list_media'),
+                'permission_callback' => array($this, 'can_upload'),
+            ),
+            array(
+                'methods' => 'POST',
+                'callback' => array($this, 'upload_media'),
+                'permission_callback' => array($this, 'can_upload'),
+            ),
+        ));
+        register_rest_route($ns, '/media/(?P<id>\d+)', array(
+            'methods' => 'DELETE',
+            'callback' => array($this, 'delete_media'),
+            'permission_callback' => array($this, 'can_upload'),
+        ));
+        register_rest_route($ns, '/comments', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'list_comments'),
+            'permission_callback' => array($this, 'can_moderate'),
+        ));
+        register_rest_route($ns, '/comments/(?P<id>\d+)', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'update_comment'),
+            'permission_callback' => array($this, 'can_moderate'),
+        ));
+        register_rest_route($ns, '/users', array(
+            array(
+                'methods' => 'GET',
+                'callback' => array($this, 'list_users'),
+                'permission_callback' => array($this, 'can_list_users'),
+            ),
+            array(
+                'methods' => 'POST',
+                'callback' => array($this, 'save_user'),
+                'permission_callback' => array($this, 'can_create_users'),
+            ),
+        ));
+        register_rest_route($ns, '/users/(?P<id>\d+)', array(
+            array(
+                'methods' => 'GET',
+                'callback' => array($this, 'get_user'),
+                'permission_callback' => array($this, 'can_read'),
+            ),
+            array(
+                'methods' => 'POST',
+                'callback' => array($this, 'save_user'),
+                'permission_callback' => array($this, 'can_read'),
+            ),
+            array(
+                'methods' => 'DELETE',
+                'callback' => array($this, 'delete_user'),
+                'permission_callback' => array($this, 'can_delete_users'),
+            ),
+        ));
+        register_rest_route($ns, '/profile', array(
+            array(
+                'methods' => 'GET',
+                'callback' => array($this, 'get_profile'),
+                'permission_callback' => array($this, 'can_read'),
+            ),
+            array(
+                'methods' => 'POST',
+                'callback' => array($this, 'save_profile'),
+                'permission_callback' => array($this, 'can_read'),
+            ),
+        ));
+        register_rest_route($ns, '/plugins', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'list_plugins'),
+            'permission_callback' => array($this, 'can_plugins'),
+        ));
+        register_rest_route($ns, '/plugins/toggle', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'toggle_plugin'),
+            'permission_callback' => array($this, 'can_plugins'),
+        ));
+        register_rest_route($ns, '/themes', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'list_themes'),
+            'permission_callback' => array($this, 'can_themes'),
+        ));
+        register_rest_route($ns, '/themes/activate', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'activate_theme'),
+            'permission_callback' => array($this, 'can_themes'),
+        ));
+        register_rest_route($ns, '/settings', array(
+            array(
+                'methods' => 'GET',
+                'callback' => array($this, 'get_settings'),
+                'permission_callback' => array($this, 'can_manage'),
+            ),
+            array(
+                'methods' => 'POST',
+                'callback' => array($this, 'save_settings'),
+                'permission_callback' => array($this, 'can_manage'),
+            ),
+        ));
+        register_rest_route($ns, '/terms', array(
+            array(
+                'methods' => 'GET',
+                'callback' => array($this, 'list_terms'),
+                'permission_callback' => array($this, 'can_edit_posts'),
+            ),
+            array(
+                'methods' => 'POST',
+                'callback' => array($this, 'save_term'),
+                'permission_callback' => array($this, 'can_edit_posts'),
+            ),
+        ));
+        register_rest_route($ns, '/terms/(?P<id>\d+)', array(
+            'methods' => 'DELETE',
+            'callback' => array($this, 'delete_term'),
+            'permission_callback' => array($this, 'can_edit_posts'),
+        ));
+        register_rest_route($ns, '/search', array(
+            'methods' => 'GET',
+            'callback' => array($this, 'search_admin'),
+            'permission_callback' => array($this, 'can_read'),
+        ));
+    }
+
+    public function can_read()
+    {
+        return is_user_logged_in() && current_user_can('read');
+    }
+
+    public function can_manage()
+    {
+        return current_user_can('manage_options');
+    }
+
+    public function can_edit_posts()
+    {
+        return current_user_can('edit_posts') || current_user_can('edit_pages');
+    }
+
+    public function can_upload()
+    {
+        return current_user_can('upload_files');
+    }
+
+    public function can_moderate()
+    {
+        return current_user_can('moderate_comments');
+    }
+
+    public function can_list_users()
+    {
+        return current_user_can('list_users');
+    }
+
+    public function can_create_users()
+    {
+        return current_user_can('create_users');
+    }
+
+    public function can_delete_users()
+    {
+        return current_user_can('delete_users');
+    }
+
+    public function can_plugins()
+    {
+        return current_user_can('activate_plugins');
+    }
+
+    public function can_themes()
+    {
+        return current_user_can('switch_themes');
+    }
+
+    public function bootstrap()
+    {
+        $user = wp_get_current_user();
+        return rest_ensure_response(array(
+            'user' => $this->user_payload($user),
+            'site' => array(
+                'name' => get_bloginfo('name'),
+                'description' => get_bloginfo('description'),
+                'url' => home_url('/'),
+                'admin' => admin_url(),
+                'locale' => determine_locale(),
+                'rtl' => is_rtl() || MegaMain_Plugin::locale_is_fa(),
+                'fa' => MegaMain_Plugin::locale_is_fa(),
+            ),
+            'caps' => array(
+                'posts' => current_user_can('edit_posts'),
+                'pages' => current_user_can('edit_pages'),
+                'media' => current_user_can('upload_files'),
+                'comments' => current_user_can('moderate_comments'),
+                'users' => current_user_can('list_users'),
+                'plugins' => current_user_can('activate_plugins'),
+                'themes' => current_user_can('switch_themes'),
+                'settings' => current_user_can('manage_options'),
+            ),
+            'menu' => MegaMain_Menu::tree(),
+            'plugin' => MegaMain_Plugin::settings(),
+            'roles' => $this->role_options(),
+        ));
+    }
+
+    public function dashboard()
+    {
+        $counts = wp_count_posts('post');
+        $pages = wp_count_posts('page');
+        $comments = wp_count_comments();
+        $users = count_users();
+        $media = wp_count_posts('attachment');
+
+        $recent_posts = get_posts(array(
+            'numberposts' => 6,
+            'post_status' => array('publish', 'draft', 'pending', 'future'),
+        ));
+        $recent_comments = get_comments(array(
+            'number' => 6,
+            'status' => 'all',
+        ));
+
+        return rest_ensure_response(array(
+            'cards' => array(
+                array('id' => 'posts', 'label' => 'نوشته‌ها', 'value' => isset($counts->publish) ? (int) $counts->publish : 0, 'hint' => 'منتشرشده'),
+                array('id' => 'pages', 'label' => 'برگه‌ها', 'value' => isset($pages->publish) ? (int) $pages->publish : 0, 'hint' => 'منتشرشده'),
+                array('id' => 'comments', 'label' => 'دیدگاه‌ها', 'value' => isset($comments->approved) ? (int) $comments->approved : 0, 'hint' => 'تأییدشده'),
+                array('id' => 'users', 'label' => 'کاربران', 'value' => isset($users['total_users']) ? (int) $users['total_users'] : 0, 'hint' => 'همه نقش‌ها'),
+                array('id' => 'media', 'label' => 'رسانه', 'value' => isset($media->inherit) ? (int) $media->inherit : 0, 'hint' => 'فایل'),
+                array('id' => 'pending', 'label' => 'در انتظار', 'value' => isset($comments->moderated) ? (int) $comments->moderated : 0, 'hint' => 'دیدگاه'),
+            ),
+            'posts' => array_map(array($this, 'post_payload'), $recent_posts),
+            'comments' => array_map(array($this, 'comment_payload'), $recent_comments),
+        ));
+    }
+
+    public function list_posts(WP_REST_Request $request)
+    {
+        $type = sanitize_key($request->get_param('type') ? $request->get_param('type') : 'post');
+        if ($type === 'page' && !current_user_can('edit_pages')) {
+            return new WP_Error('forbidden', 'دسترسی برگه ندارید.', array('status' => 403));
+        }
+        if ($type !== 'page' && !current_user_can('edit_posts')) {
+            return new WP_Error('forbidden', 'دسترسی نوشته ندارید.', array('status' => 403));
+        }
+
+        $page = max(1, (int) $request->get_param('page'));
+        $per = min(50, max(1, (int) ($request->get_param('per_page') ? $request->get_param('per_page') : 20)));
+        $status = $request->get_param('status') ? sanitize_key($request->get_param('status')) : 'any';
+        $search = $request->get_param('search') ? sanitize_text_field($request->get_param('search')) : '';
+
+        $query = new WP_Query(array(
+            'post_type' => $type,
+            'post_status' => $status === 'any' ? array('publish', 'draft', 'pending', 'future', 'private') : $status,
+            's' => $search,
+            'posts_per_page' => $per,
+            'paged' => $page,
+            'orderby' => 'date',
+            'order' => 'DESC',
+        ));
+
+        return rest_ensure_response(array(
+            'items' => array_map(array($this, 'post_payload'), $query->posts),
+            'total' => (int) $query->found_posts,
+            'pages' => (int) $query->max_num_pages,
+            'page' => $page,
+        ));
+    }
+
+    public function get_post(WP_REST_Request $request)
+    {
+        $post = get_post((int) $request['id']);
+        if (!$post) {
+            return new WP_Error('not_found', 'محتوا پیدا نشد.', array('status' => 404));
+        }
+        if (!current_user_can('edit_post', $post->ID)) {
+            return new WP_Error('forbidden', 'اجازه ویرایش ندارید.', array('status' => 403));
+        }
+        $payload = $this->post_payload($post);
+        $payload['content'] = $post->post_content;
+        $payload['excerpt'] = $post->post_excerpt;
+        $payload['categories'] = wp_get_post_categories($post->ID);
+        $payload['tags'] = wp_get_post_tags($post->ID, array('fields' => 'ids'));
+        return rest_ensure_response($payload);
+    }
+
+    public function save_post(WP_REST_Request $request)
+    {
+        $id = (int) $request['id'];
+        $type = sanitize_key($request->get_param('type') ? $request->get_param('type') : ($id ? get_post_type($id) : 'post'));
+        $title = sanitize_text_field((string) $request->get_param('title'));
+        $content = (string) $request->get_param('content');
+        $excerpt = (string) $request->get_param('excerpt');
+        $status = sanitize_key($request->get_param('status') ? $request->get_param('status') : 'draft');
+        $allowed = array('publish', 'draft', 'pending', 'private', 'future');
+        if (!in_array($status, $allowed, true)) {
+            $status = 'draft';
+        }
+
+        if ($id) {
+            if (!current_user_can('edit_post', $id)) {
+                return new WP_Error('forbidden', 'اجازه ویرایش ندارید.', array('status' => 403));
+            }
+        } else {
+            $cap = ($type === 'page') ? 'edit_pages' : 'edit_posts';
+            if (!current_user_can($cap)) {
+                return new WP_Error('forbidden', 'اجازه ایجاد ندارید.', array('status' => 403));
+            }
+        }
+
+        $data = array(
+            'post_title' => $title,
+            'post_content' => $content,
+            'post_excerpt' => $excerpt,
+            'post_status' => $status,
+            'post_type' => $type ? $type : 'post',
+        );
+        if ($id) {
+            $data['ID'] = $id;
+            $result = wp_update_post($data, true);
+        } else {
+            $result = wp_insert_post($data, true);
+        }
+        if (is_wp_error($result)) {
+            return $result;
+        }
+
+        $cats = $request->get_param('categories');
+        if (is_array($cats) && $type !== 'page') {
+            wp_set_post_categories($result, array_map('intval', $cats));
+        }
+
+        $post = get_post($result);
+        $payload = $this->post_payload($post);
+        $payload['content'] = $post->post_content;
+        $payload['excerpt'] = $post->post_excerpt;
+        return rest_ensure_response($payload);
+    }
+
+    public function delete_post(WP_REST_Request $request)
+    {
+        $id = (int) $request['id'];
+        if (!current_user_can('delete_post', $id)) {
+            return new WP_Error('forbidden', 'اجازه حذف ندارید.', array('status' => 403));
+        }
+        $ok = wp_trash_post($id);
+        if (!$ok) {
+            return new WP_Error('delete_failed', 'حذف انجام نشد.', array('status' => 500));
+        }
+        return rest_ensure_response(array('deleted' => true, 'id' => $id));
+    }
+
+    public function list_media(WP_REST_Request $request)
+    {
+        $page = max(1, (int) $request->get_param('page'));
+        $per = min(60, max(1, (int) ($request->get_param('per_page') ? $request->get_param('per_page') : 24)));
+        $search = $request->get_param('search') ? sanitize_text_field($request->get_param('search')) : '';
+        $query = new WP_Query(array(
+            'post_type' => 'attachment',
+            'post_status' => 'inherit',
+            's' => $search,
+            'posts_per_page' => $per,
+            'paged' => $page,
+        ));
+        $items = array();
+        foreach ($query->posts as $post) {
+            $items[] = $this->media_payload($post);
+        }
+        return rest_ensure_response(array(
+            'items' => $items,
+            'total' => (int) $query->found_posts,
+            'pages' => (int) $query->max_num_pages,
+            'page' => $page,
+        ));
+    }
+
+    public function upload_media(WP_REST_Request $request)
+    {
+        if (empty($_FILES['file'])) {
+            return new WP_Error('no_file', 'فایلی ارسال نشده است.', array('status' => 400));
+        }
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/image.php';
+        require_once ABSPATH . 'wp-admin/includes/media.php';
+        $id = media_handle_upload('file', 0);
+        if (is_wp_error($id)) {
+            return $id;
+        }
+        return rest_ensure_response($this->media_payload(get_post($id)));
+    }
+
+    public function delete_media(WP_REST_Request $request)
+    {
+        $id = (int) $request['id'];
+        if (!current_user_can('delete_post', $id)) {
+            return new WP_Error('forbidden', 'اجازه حذف ندارید.', array('status' => 403));
+        }
+        $ok = wp_delete_attachment($id, true);
+        if (!$ok) {
+            return new WP_Error('delete_failed', 'حذف فایل انجام نشد.', array('status' => 500));
+        }
+        return rest_ensure_response(array('deleted' => true, 'id' => $id));
+    }
+
+    public function list_comments(WP_REST_Request $request)
+    {
+        $status = $request->get_param('status') ? sanitize_key($request->get_param('status')) : 'all';
+        $page = max(1, (int) $request->get_param('page'));
+        $per = 20;
+        $args = array(
+            'status' => $status,
+            'number' => $per,
+            'offset' => ($page - 1) * $per,
+        );
+        $search = $request->get_param('search') ? sanitize_text_field($request->get_param('search')) : '';
+        if ($search !== '') {
+            $args['search'] = $search;
+        }
+        $comments = get_comments($args);
+        $total = (int) get_comments(array_merge($args, array('count' => true, 'number' => 0, 'offset' => 0)));
+        return rest_ensure_response(array(
+            'items' => array_map(array($this, 'comment_payload'), $comments),
+            'total' => $total,
+            'page' => $page,
+            'pages' => (int) ceil($total / $per),
+        ));
+    }
+
+    public function update_comment(WP_REST_Request $request)
+    {
+        $id = (int) $request['id'];
+        $comment = get_comment($id);
+        if (!$comment) {
+            return new WP_Error('not_found', 'دیدگاه پیدا نشد.', array('status' => 404));
+        }
+        $action = sanitize_key((string) $request->get_param('action'));
+        if ($action === 'approve') {
+            wp_set_comment_status($id, 'approve');
+        } elseif ($action === 'hold') {
+            wp_set_comment_status($id, 'hold');
+        } elseif ($action === 'spam') {
+            wp_spam_comment($id);
+        } elseif ($action === 'trash') {
+            wp_trash_comment($id);
+        } elseif ($action === 'delete') {
+            wp_delete_comment($id, true);
+        } else {
+            return new WP_Error('bad_action', 'کار دیدگاه نامعتبر است.', array('status' => 400));
+        }
+        $fresh = get_comment($id);
+        return rest_ensure_response($fresh ? $this->comment_payload($fresh) : array('deleted' => true, 'id' => $id));
+    }
+
+    public function list_users(WP_REST_Request $request)
+    {
+        $page = max(1, (int) $request->get_param('page'));
+        $per = 20;
+        $search = $request->get_param('search') ? sanitize_text_field($request->get_param('search')) : '';
+        $args = array(
+            'number' => $per,
+            'paged' => $page,
+            'orderby' => 'ID',
+            'order' => 'DESC',
+        );
+        if ($search !== '') {
+            $args['search'] = '*' . $search . '*';
+            $args['search_columns'] = array('user_login', 'user_email', 'display_name');
+        }
+        $query = new WP_User_Query($args);
+        $items = array();
+        foreach ($query->get_results() as $user) {
+            $items[] = $this->user_payload($user);
+        }
+        $total = (int) $query->get_total();
+        return rest_ensure_response(array(
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'pages' => (int) ceil($total / $per),
+        ));
+    }
+
+    public function get_user(WP_REST_Request $request)
+    {
+        $id = (int) $request['id'];
+        if ($id !== get_current_user_id() && !current_user_can('edit_user', $id)) {
+            return new WP_Error('forbidden', 'اجازه دیدن این کاربر را ندارید.', array('status' => 403));
+        }
+        $user = get_userdata($id);
+        if (!$user) {
+            return new WP_Error('not_found', 'کاربر پیدا نشد.', array('status' => 404));
+        }
+        return rest_ensure_response($this->user_payload($user, true));
+    }
+
+    public function save_user(WP_REST_Request $request)
+    {
+        $id = (int) $request['id'];
+        $email = sanitize_email((string) $request->get_param('email'));
+        $display = sanitize_text_field((string) $request->get_param('name'));
+        $role = sanitize_key((string) $request->get_param('role'));
+        $login = sanitize_user((string) $request->get_param('username'));
+        $pass = (string) $request->get_param('password');
+
+        if ($id) {
+            if ($id !== get_current_user_id() && !current_user_can('edit_user', $id)) {
+                return new WP_Error('forbidden', 'اجازه ویرایش این کاربر را ندارید.', array('status' => 403));
+            }
+            $data = array(
+                'ID' => $id,
+                'user_email' => $email,
+                'display_name' => $display,
+            );
+            if ($pass !== '') {
+                $data['user_pass'] = $pass;
+            }
+            $result = wp_update_user($data);
+            if (is_wp_error($result)) {
+                return $result;
+            }
+            if ($role && current_user_can('promote_user', $id) && $this->role_exists($role)) {
+                $user = new WP_User($id);
+                $user->set_role($role);
+            }
+            return rest_ensure_response($this->user_payload(get_userdata($id), true));
+        }
+
+        if (!current_user_can('create_users')) {
+            return new WP_Error('forbidden', 'اجازه ساخت کاربر ندارید.', array('status' => 403));
+        }
+        if ($login === '' || $email === '' || $pass === '') {
+            return new WP_Error('missing', 'نام کاربری، ایمیل و رمز لازم است.', array('status' => 400));
+        }
+        $new_id = wp_insert_user(array(
+            'user_login' => $login,
+            'user_email' => $email,
+            'display_name' => $display ? $display : $login,
+            'user_pass' => $pass,
+            'role' => $this->role_exists($role) ? $role : 'subscriber',
+        ));
+        if (is_wp_error($new_id)) {
+            return $new_id;
+        }
+        return rest_ensure_response($this->user_payload(get_userdata($new_id), true));
+    }
+
+    public function delete_user(WP_REST_Request $request)
+    {
+        $id = (int) $request['id'];
+        if ($id === get_current_user_id()) {
+            return new WP_Error('forbidden', 'نمی‌توانید حساب خودتان را حذف کنید.', array('status' => 400));
+        }
+        if (!current_user_can('delete_user', $id)) {
+            return new WP_Error('forbidden', 'اجازه حذف ندارید.', array('status' => 403));
+        }
+        require_once ABSPATH . 'wp-admin/includes/user.php';
+        $ok = wp_delete_user($id);
+        if (!$ok) {
+            return new WP_Error('delete_failed', 'حذف کاربر انجام نشد.', array('status' => 500));
+        }
+        return rest_ensure_response(array('deleted' => true, 'id' => $id));
+    }
+
+    public function get_profile()
+    {
+        return rest_ensure_response($this->user_payload(wp_get_current_user(), true));
+    }
+
+    public function save_profile(WP_REST_Request $request)
+    {
+        $request['id'] = get_current_user_id();
+        return $this->save_user($request);
+    }
+
+    public function list_plugins()
+    {
+        if (!function_exists('get_plugins')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        $all = get_plugins();
+        $items = array();
+        foreach ($all as $file => $data) {
+            $items[] = array(
+                'file' => $file,
+                'name' => $data['Name'],
+                'version' => $data['Version'],
+                'author' => wp_strip_all_tags($data['Author']),
+                'description' => wp_strip_all_tags($data['Description']),
+                'active' => is_plugin_active($file),
+            );
+        }
+        return rest_ensure_response(array('items' => $items));
+    }
+
+    public function toggle_plugin(WP_REST_Request $request)
+    {
+        if (!function_exists('activate_plugin')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        $file = plugin_basename(sanitize_text_field((string) $request->get_param('file')));
+        $active = (bool) $request->get_param('active');
+        if ($file === '' || !file_exists(WP_PLUGIN_DIR . '/' . $file)) {
+            return new WP_Error('not_found', 'افزونه پیدا نشد.', array('status' => 404));
+        }
+        if ($active) {
+            $result = activate_plugin($file);
+            if (is_wp_error($result)) {
+                return $result;
+            }
+        } else {
+            if ($file === plugin_basename(MEGAMAIN_FILE)) {
+                return new WP_Error('self', 'از این صفحه نمی‌توان مگامین را خاموش کرد.', array('status' => 400));
+            }
+            deactivate_plugins($file);
+        }
+        return rest_ensure_response(array('file' => $file, 'active' => is_plugin_active($file)));
+    }
+
+    public function list_themes()
+    {
+        $themes = wp_get_themes();
+        $current = get_stylesheet();
+        $items = array();
+        foreach ($themes as $stylesheet => $theme) {
+            $items[] = array(
+                'stylesheet' => $stylesheet,
+                'name' => $theme->get('Name'),
+                'version' => $theme->get('Version'),
+                'author' => wp_strip_all_tags($theme->get('Author')),
+                'screenshot' => $theme->get_screenshot(),
+                'active' => $stylesheet === $current,
+            );
+        }
+        return rest_ensure_response(array('items' => $items));
+    }
+
+    public function activate_theme(WP_REST_Request $request)
+    {
+        $stylesheet = sanitize_text_field((string) $request->get_param('stylesheet'));
+        $theme = wp_get_theme($stylesheet);
+        if (!$theme->exists()) {
+            return new WP_Error('not_found', 'پوسته پیدا نشد.', array('status' => 404));
+        }
+        switch_theme($stylesheet);
+        return rest_ensure_response(array('stylesheet' => get_stylesheet()));
+    }
+
+    public function get_settings()
+    {
+        $plugin = MegaMain_Plugin::settings();
+        return rest_ensure_response(array(
+            'blogname' => get_option('blogname'),
+            'blogdescription' => get_option('blogdescription'),
+            'admin_email' => get_option('admin_email'),
+            'timezone_string' => get_option('timezone_string'),
+            'date_format' => get_option('date_format'),
+            'posts_per_page' => (int) get_option('posts_per_page'),
+            'users_can_register' => (int) get_option('users_can_register'),
+            'default_role' => get_option('default_role'),
+            'takeover' => $plugin['takeover'],
+            'classic_fallback' => $plugin['classic_fallback'],
+            'siteurl' => get_option('siteurl'),
+            'home' => get_option('home'),
+        ));
+    }
+
+    public function save_settings(WP_REST_Request $request)
+    {
+        update_option('blogname', sanitize_text_field((string) $request->get_param('blogname')));
+        update_option('blogdescription', sanitize_text_field((string) $request->get_param('blogdescription')));
+        $email = sanitize_email((string) $request->get_param('admin_email'));
+        if ($email) {
+            update_option('admin_email', $email);
+        }
+        $tz = sanitize_text_field((string) $request->get_param('timezone_string'));
+        if ($tz !== '') {
+            update_option('timezone_string', $tz);
+        }
+        $ppp = (int) $request->get_param('posts_per_page');
+        if ($ppp > 0) {
+            update_option('posts_per_page', $ppp);
+        }
+        update_option('users_can_register', $request->get_param('users_can_register') ? 1 : 0);
+
+        $plugin = MegaMain_Plugin::settings();
+        $plugin['takeover'] = $request->get_param('takeover') ? '1' : '0';
+        $plugin['classic_fallback'] = $request->get_param('classic_fallback') ? '1' : '0';
+        update_option(MEGAMAIN_OPTION, $plugin);
+
+        return $this->get_settings();
+    }
+
+    public function list_terms(WP_REST_Request $request)
+    {
+        $taxonomy = sanitize_key($request->get_param('taxonomy') ? $request->get_param('taxonomy') : 'category');
+        if (!taxonomy_exists($taxonomy)) {
+            return new WP_Error('bad_tax', 'طبقه‌بندی نامعتبر است.', array('status' => 400));
+        }
+        $terms = get_terms(array(
+            'taxonomy' => $taxonomy,
+            'hide_empty' => false,
+        ));
+        if (is_wp_error($terms)) {
+            return $terms;
+        }
+        $items = array();
+        foreach ($terms as $term) {
+            $items[] = array(
+                'id' => (int) $term->term_id,
+                'name' => $term->name,
+                'slug' => $term->slug,
+                'count' => (int) $term->count,
+                'parent' => (int) $term->parent,
+            );
+        }
+        return rest_ensure_response(array('items' => $items, 'taxonomy' => $taxonomy));
+    }
+
+    public function save_term(WP_REST_Request $request)
+    {
+        $taxonomy = sanitize_key($request->get_param('taxonomy') ? $request->get_param('taxonomy') : 'category');
+        $tax = get_taxonomy($taxonomy);
+        if (!$tax || !current_user_can($tax->cap->manage_terms)) {
+            return new WP_Error('forbidden', 'اجازه مدیریت این طبقه‌بندی را ندارید.', array('status' => 403));
+        }
+        $name = sanitize_text_field((string) $request->get_param('name'));
+        $id = (int) $request->get_param('id');
+        if ($name === '') {
+            return new WP_Error('missing', 'نام لازم است.', array('status' => 400));
+        }
+        if ($id) {
+            $result = wp_update_term($id, $taxonomy, array('name' => $name));
+        } else {
+            $result = wp_insert_term($name, $taxonomy);
+        }
+        if (is_wp_error($result)) {
+            return $result;
+        }
+        $term_id = is_array($result) ? (int) $result['term_id'] : $id;
+        $term = get_term($term_id, $taxonomy);
+        return rest_ensure_response(array(
+            'id' => (int) $term->term_id,
+            'name' => $term->name,
+            'slug' => $term->slug,
+            'count' => (int) $term->count,
+        ));
+    }
+
+    public function delete_term(WP_REST_Request $request)
+    {
+        $taxonomy = sanitize_key($request->get_param('taxonomy') ? $request->get_param('taxonomy') : 'category');
+        $tax = get_taxonomy($taxonomy);
+        if (!$tax || !current_user_can($tax->cap->delete_terms)) {
+            return new WP_Error('forbidden', 'اجازه حذف ندارید.', array('status' => 403));
+        }
+        $ok = wp_delete_term((int) $request['id'], $taxonomy);
+        if (!$ok || is_wp_error($ok)) {
+            return new WP_Error('delete_failed', 'حذف انجام نشد.', array('status' => 500));
+        }
+        return rest_ensure_response(array('deleted' => true));
+    }
+
+    public function search_admin(WP_REST_Request $request)
+    {
+        $q = sanitize_text_field((string) $request->get_param('q'));
+        $hits = array();
+        foreach (MegaMain_Menu::tree() as $item) {
+            if ($q === '' || $this->contains($item['title'], $q) || $this->contains($item['id'], $q)) {
+                $hits[] = array('title' => $item['title'], 'url' => $item['url'], 'route' => $item['route']);
+            }
+            foreach ($item['children'] as $child) {
+                if ($q === '' || $this->contains($child['title'], $q) || $this->contains($child['id'], $q)) {
+                    $hits[] = array('title' => $item['title'] . ' / ' . $child['title'], 'url' => $child['url'], 'route' => $child['route']);
+                }
+            }
+        }
+        if ($q !== '' && current_user_can('edit_posts')) {
+            $posts = get_posts(array('s' => $q, 'numberposts' => 8, 'post_status' => 'any'));
+            foreach ($posts as $post) {
+                $hits[] = array(
+                    'title' => $post->post_title,
+                    'url' => get_edit_post_link($post->ID, 'raw'),
+                    'route' => array('screen' => 'editor', 'id' => (int) $post->ID),
+                );
+            }
+        }
+        return rest_ensure_response(array('items' => array_slice($hits, 0, 20)));
+    }
+
+    private function post_payload($post)
+    {
+        $author = get_userdata($post->post_author);
+        return array(
+            'id' => (int) $post->ID,
+            'title' => $post->post_title !== '' ? $post->post_title : '(بدون عنوان)',
+            'status' => $post->post_status,
+            'type' => $post->post_type,
+            'author' => $author ? $author->display_name : '',
+            'date' => MegaMain_Jalali::format_mysql($post->post_date, true),
+            'date_iso' => $post->post_date,
+            'link' => get_permalink($post),
+            'edit' => get_edit_post_link($post->ID, 'raw'),
+        );
+    }
+
+    private function media_payload($post)
+    {
+        $url = wp_get_attachment_url($post->ID);
+        $thumb = wp_get_attachment_image_url($post->ID, 'medium');
+        return array(
+            'id' => (int) $post->ID,
+            'title' => $post->post_title,
+            'mime' => $post->post_mime_type,
+            'url' => $url,
+            'thumb' => $thumb ? $thumb : $url,
+            'date' => MegaMain_Jalali::format_mysql($post->post_date, true),
+        );
+    }
+
+    private function comment_payload($comment)
+    {
+        return array(
+            'id' => (int) $comment->comment_ID,
+            'post' => (int) $comment->comment_post_ID,
+            'post_title' => get_the_title($comment->comment_post_ID),
+            'author' => $comment->comment_author,
+            'email' => $comment->comment_author_email,
+            'content' => $comment->comment_content,
+            'status' => wp_get_comment_status($comment),
+            'date' => MegaMain_Jalali::format_mysql($comment->comment_date, true),
+        );
+    }
+
+    private function user_payload($user, $detail = false)
+    {
+        $roles = array_values($user->roles);
+        $payload = array(
+            'id' => (int) $user->ID,
+            'username' => $user->user_login,
+            'name' => $user->display_name,
+            'email' => $user->user_email,
+            'role' => $roles ? $roles[0] : '',
+            'roles' => $roles,
+            'avatar' => get_avatar_url($user->ID, array('size' => 64)),
+        );
+        if ($detail) {
+            $payload['registered'] = MegaMain_Jalali::format_mysql($user->user_registered, true);
+        }
+        return $payload;
+    }
+
+    private function role_options()
+    {
+        global $wp_roles;
+        $out = array();
+        if (!isset($wp_roles) || !is_object($wp_roles)) {
+            return $out;
+        }
+        foreach ($wp_roles->roles as $key => $role) {
+            $out[] = array(
+                'value' => $key,
+                'label' => translate_user_role($role['name']),
+            );
+        }
+        return $out;
+    }
+
+    private function role_exists($role)
+    {
+        global $wp_roles;
+        return $role && isset($wp_roles->roles[$role]);
+    }
+
+    private function contains($haystack, $needle)
+    {
+        $haystack = $this->normalize($haystack);
+        $needle = $this->normalize($needle);
+        return $needle === '' || strpos($haystack, $needle) !== false;
+    }
+
+    private function normalize($text)
+    {
+        $text = wp_strip_all_tags((string) $text);
+        $text = str_replace(array('ي', 'ك'), array('ی', 'ک'), $text);
+        if (function_exists('mb_strtolower')) {
+            return mb_strtolower($text);
+        }
+        return strtolower($text);
+    }
+}

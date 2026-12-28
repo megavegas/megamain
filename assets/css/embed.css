@@ -1,0 +1,27 @@
+html.wp-toolbar.megamain-embed,
+body.megamain-embed {
+    padding-top: 0 !important;
+    background: #f8fafc;
+}
+
+body.megamain-embed #wpadminbar,
+body.megamain-embed #adminmenumain,
+body.megamain-embed #adminmenuback,
+body.megamain-embed #adminmenuwrap,
+body.megamain-embed #wpfooter,
+body.megamain-embed #screen-meta,
+body.megamain-embed #screen-meta-links {
+    display: none !important;
+}
+
+body.megamain-embed #wpcontent,
+body.megamain-embed #wpbody,
+body.megamain-embed #wpbody-content {
+    margin: 0 !important;
+    padding: 16px !important;
+}
+
+body.megamain-embed #wpcontent {
+    margin-right: 0 !important;
+    margin-left: 0 !important;
+}

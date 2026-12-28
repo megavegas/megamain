@@ -1,0 +1,89 @@
+<?php
+/**
+ * Live WordPress REST checks. Usage:
+ * php tests/wp-rest.php D:\wamp\www\cmtest
+ */
+
+$root = isset($argv[1]) ? $argv[1] : '';
+if ($root === '' || !is_readable($root . '/wp-load.php')) {
+    fwrite(STDERR, "wp-load.php not found\n");
+    exit(1);
+}
+
+require $root . '/wp-load.php';
+require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+$plugin = 'megamain/megamain.php';
+if (!is_plugin_active($plugin)) {
+    $activated = activate_plugin($plugin);
+    if (is_wp_error($activated)) {
+        fwrite(STDERR, $activated->get_error_message() . "\n");
+        exit(1);
+    }
+}
+
+wp_set_current_user(1);
+
+$fail = 0;
+function megamain_live_assert($ok, $label)
+{
+    global $fail;
+    echo ($ok ? 'OK  ' : 'FAIL  ') . $label . "\n";
+    if (!$ok) {
+        $fail++;
+    }
+}
+
+function megamain_rest($method, $route, $body = null)
+{
+    $request = new WP_REST_Request($method, $route);
+    if (is_array($body)) {
+        $request->set_header('Content-Type', 'application/json');
+        $request->set_body(wp_json_encode($body));
+        foreach ($body as $key => $value) {
+            $request->set_param($key, $value);
+        }
+    }
+    $response = rest_do_request($request);
+    return array($response->get_status(), $response->get_data());
+}
+
+list($status, $boot) = megamain_rest('GET', '/megamain/v1/bootstrap');
+megamain_live_assert($status === 200, 'bootstrap status');
+megamain_live_assert(!empty($boot['menu']) && is_array($boot['menu']), 'bootstrap menu');
+megamain_live_assert(!empty($boot['user']['id']), 'bootstrap user');
+
+list($status, $dash) = megamain_rest('GET', '/megamain/v1/dashboard');
+megamain_live_assert($status === 200 && !empty($dash['cards']), 'dashboard cards');
+
+list($status, $posts) = megamain_rest('GET', '/megamain/v1/posts');
+megamain_live_assert($status === 200 && isset($posts['items']), 'posts list');
+
+$created_id = 0;
+list($status, $created) = megamain_rest('POST', '/megamain/v1/posts', array(
+    'title' => 'مگامین آزمایش',
+    'content' => 'متن آزمایشی',
+    'status' => 'draft',
+    'type' => 'post',
+));
+megamain_live_assert($status === 200 && !empty($created['id']), 'create draft post');
+if (!empty($created['id'])) {
+    $created_id = (int) $created['id'];
+    list($status, $one) = megamain_rest('GET', '/megamain/v1/posts/' . $created_id);
+    megamain_live_assert($status === 200 && $one['title'] === 'مگامین آزمایش', 'read created post');
+    list($status, $deleted) = megamain_rest('DELETE', '/megamain/v1/posts/' . $created_id);
+    megamain_live_assert($status === 200 && !empty($deleted['deleted']), 'trash created post');
+    wp_delete_post($created_id, true);
+}
+
+list($status, $plugins) = megamain_rest('GET', '/megamain/v1/plugins');
+megamain_live_assert($status === 200 && !empty($plugins['items']), 'plugins list');
+
+list($status, $settings) = megamain_rest('GET', '/megamain/v1/settings');
+megamain_live_assert($status === 200 && isset($settings['blogname']), 'settings get');
+
+if ($fail) {
+    echo "FAILED $fail\n";
+    exit(1);
+}
+echo "ALL OK\n";

@@ -1,0 +1,667 @@
+(function (window) {
+    'use strict';
+
+    var React = window.React;
+    var ReactDOM = window.ReactDOM;
+    var UI = window.MegaMainUI;
+    var Api = window.MegaMainApi;
+    var html = UI.html;
+    var useEffect = React.useEffect;
+    var useMemo = React.useMemo;
+    var useState = React.useState;
+    var boot = Api.boot || {};
+
+    var STATUS_OPTS = [
+        { value: 'any', label: 'همه وضعیت‌ها' },
+        { value: 'publish', label: 'منتشرشده' },
+        { value: 'draft', label: 'پیش‌نویس' },
+        { value: 'pending', label: 'در انتظار بازبینی' },
+        { value: 'private', label: 'خصوصی' }
+    ];
+    var SAVE_STATUS = STATUS_OPTS.filter(function (x) { return x.value !== 'any'; });
+    var COMMENT_STATUS = [
+        { value: 'all', label: 'همه دیدگاه‌ها' },
+        { value: 'approve', label: 'تأییدشده' },
+        { value: 'hold', label: 'در انتظار' },
+        { value: 'spam', label: 'جفنگ' },
+        { value: 'trash', label: 'زباله‌دان' }
+    ];
+
+    function parseRoute() {
+        var path = window.location.pathname.split('/').pop();
+        var q = new URLSearchParams(window.location.search);
+        if (path === 'index.php' || path === 'wp-admin' || path === '') return { screen: 'dashboard' };
+        if (path === 'edit.php') {
+            var type = q.get('post_type') || 'post';
+            if (type === 'page') return { screen: 'pages', post_type: 'page' };
+            if (type === 'post') return { screen: 'posts', post_type: 'post' };
+            return { screen: 'classic', url: window.location.href };
+        }
+        if (path === 'post-new.php') {
+            var newType = q.get('post_type') || 'post';
+            if (newType !== 'post' && newType !== 'page') return { screen: 'classic', url: window.location.href };
+            return { screen: 'editor', post_type: newType, id: 0 };
+        }
+        if (path === 'post.php') return { screen: 'editor', id: parseInt(q.get('post') || '0', 10) };
+        if (path === 'upload.php' || path === 'media-new.php') return { screen: 'media' };
+        if (path === 'edit-comments.php') return { screen: 'comments' };
+        if (path === 'users.php') return { screen: 'users' };
+        if (path === 'user-new.php') return { screen: 'user', id: 0 };
+        if (path === 'user-edit.php') return { screen: 'user', id: parseInt(q.get('user_id') || '0', 10) };
+        if (path === 'profile.php') return { screen: 'profile' };
+        if (path === 'plugins.php') return { screen: 'plugins' };
+        if (path === 'themes.php') return { screen: 'themes' };
+        if (path === 'options-general.php') return { screen: 'settings' };
+        if (path === 'edit-tags.php') return { screen: 'terms', taxonomy: q.get('taxonomy') || 'category' };
+        if (path === 'admin.php' && q.get('page') === 'megamain') return { screen: 'plugin' };
+        return { screen: 'classic', url: window.location.href };
+    }
+
+    function adminUrl(file, params) {
+        var base = Api.sameOrigin ? Api.sameOrigin(boot.adminUrl || '/wp-admin/') : (boot.adminUrl || '/wp-admin/');
+        var url = String(base).replace(/\/?$/, '/') + file;
+        if (params) {
+            var qs = new URLSearchParams(params).toString();
+            if (qs) url += '?' + qs;
+        }
+        return url;
+    }
+
+    function App() {
+        var _a = useState(parseRoute()), route = _a[0], setRoute = _a[1];
+        var _b = useState(null), data = _b[0], setData = _b[1];
+        var _c = useState(''), error = _c[0], setError = _c[1];
+        var _d = useState(''), toast = _d[0], setToast = _d[1];
+        var _e = useState(false), navOpen = _e[0], setNavOpen = _e[1];
+        var _f = useState(localStorage.getItem('megamain-theme') === 'dark'), dark = _f[0], setDark = _f[1];
+        var _g = useState(''), search = _g[0], setSearch = _g[1];
+        var _h = useState([]), hits = _h[0], setHits = _h[1];
+        var _i = useState({}), openGroups = _i[0], setOpenGroups = _i[1];
+
+        function notify(text) {
+            setToast(text);
+            window.setTimeout(function () { setToast(''); }, 2400);
+        }
+
+        function go(url, nextRoute) {
+            window.history.pushState({}, '', url);
+            setRoute(nextRoute || parseRoute());
+            setNavOpen(false);
+            setHits([]);
+            setSearch('');
+        }
+
+        useEffect(function () {
+            document.documentElement.classList.toggle('dark', dark);
+            localStorage.setItem('megamain-theme', dark ? 'dark' : 'light');
+        }, [dark]);
+
+        useEffect(function () {
+            function onPop() { setRoute(parseRoute()); }
+            window.addEventListener('popstate', onPop);
+            function onKey(ev) {
+                if ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === 'k') {
+                    ev.preventDefault();
+                    var input = document.querySelector('.mm-search input');
+                    if (input) input.focus();
+                }
+            }
+            window.addEventListener('keydown', onKey);
+            return function () {
+                window.removeEventListener('popstate', onPop);
+                window.removeEventListener('keydown', onKey);
+            };
+        }, []);
+
+        useEffect(function () {
+            Api.get('bootstrap').then(function (res) {
+            if ((!res.menu || !res.menu.length) && boot.menu && boot.menu.length) {
+                res.menu = boot.menu;
+            }
+            setData(res);
+        }).catch(function (err) { setError(err.message); });
+        }, []);
+
+        useEffect(function () {
+            if (!search) { setHits([]); return; }
+            var t = window.setTimeout(function () {
+                Api.get('search?q=' + encodeURIComponent(search)).then(function (res) {
+                    setHits(res.items || []);
+                }).catch(function () { setHits([]); });
+            }, 180);
+            return function () { window.clearTimeout(t); };
+        }, [search]);
+
+        if (error) {
+            return html`<div className="mm-content"><div className="mm-card">بارگذاری پیشخوان ناموفق بود. ${error}</div></div>`;
+        }
+        if (!data) {
+            return html`<div className="mm-content"><div className="mm-card">در حال بارگذاری پوسته React…</div></div>`;
+        }
+
+        var caps = data.caps || {};
+        var menu = data.menu || [];
+
+        return html`
+            <div className=${'mm-app' + (navOpen ? ' nav-open' : '')}>
+                ${navOpen ? html`<div className="mm-overlay" onClick=${function () { setNavOpen(false); }}></div>` : null}
+                <aside className="mm-sidebar">
+                    <div className="mm-brand">
+                        <div className="mm-brand-mark">م</div>
+                        <div>
+                            <div>${data.site && data.site.name ? data.site.name : 'مگامین'}</div>
+                            <div className="mm-hint">TailAdmin React</div>
+                        </div>
+                    </div>
+                    <div className="mm-nav-label">منو</div>
+                    ${menu.map(function (item) {
+                        var active = routeMatches(route, item.route);
+                        var opened = openGroups[item.id] || active;
+                        return html`
+                            <div className="mm-nav-group" key=${item.id}>
+                                <button className=${'mm-nav-btn' + (active ? ' is-active' : '')} onClick=${function () {
+                                    if (item.children && item.children.length) {
+                                        setOpenGroups(Object.assign({}, openGroups, (function () { var n = {}; n[item.id] = !opened; return n; })()));
+                                    }
+                                    go(Api.sameOrigin(item.url), item.route);
+                                }}>
+                                    <span>${item.title}</span>
+                                    ${item.children && item.children.length ? html`<span>${opened ? '▾' : '◂'}</span>` : null}
+                                </button>
+                                ${opened && item.children && item.children.length ? html`
+                                    <div className="mm-sub">
+                                        ${item.children.map(function (child) {
+                                            return html`<button className=${'mm-sub-btn' + (routeMatches(route, child.route) ? ' is-active' : '')} key=${child.id} onClick=${function () { go(Api.sameOrigin(child.url), child.route); }}>${child.title}</button>`;
+                                        })}
+                                    </div>
+                                ` : null}
+                            </div>
+                        `;
+                    })}
+                </aside>
+                <div className="mm-main">
+                    <header className="mm-header">
+                        <button className="mm-icon-btn" onClick=${function () { setNavOpen(!navOpen); }}>منو</button>
+                        <div className="mm-search">
+                            <input value=${search} placeholder="جستجوی منو و نوشته…  Ctrl+K" onInput=${function (e) { setSearch(e.target.value); }} />
+                            ${hits.length ? html`
+                                <div className="mm-search-pop">
+                                    ${hits.map(function (hit, idx) {
+                                        return html`<button key=${idx} onClick=${function () { go(Api.sameOrigin(hit.url), hit.route); }}>${hit.title}</button>`;
+                                    })}
+                                </div>
+                            ` : null}
+                        </div>
+                        <div className="mm-header-actions">
+                            <a className="mm-btn" href=${Api.sameOrigin(boot.homeUrl)} target="_blank" rel="noreferrer">مشاهده سایت</a>
+                            <button className="mm-icon-btn" onClick=${function () { setDark(!dark); }}>${dark ? 'روشن' : 'تیره'}</button>
+                            <button className="mm-btn" onClick=${function () {
+                                var url = new URL(window.location.href);
+                                url.searchParams.set('megamain', 'off');
+                                window.location.href = url.toString();
+                            }}>نمای کلاسیک</button>
+                            <div className="mm-user">
+                                <img src=${data.user.avatar} alt="" />
+                                <button className="mm-btn" onClick=${function () { go(adminUrl('profile.php'), { screen: 'profile' }); }}>${data.user.name}</button>
+                            </div>
+                        </div>
+                    </header>
+                    <main className="mm-content">
+                        <${Screen} route=${route} caps=${caps} roles=${data.roles || []} notify=${notify} go=${go} />
+                    </main>
+                </div>
+                <${UI.Toast} text=${toast} />
+            </div>
+        `;
+    }
+
+    function routeMatches(route, target) {
+        if (!route || !target) return false;
+        if (route.screen === 'editor' && (target.screen === 'posts' || target.screen === 'pages')) {
+            var editorType = route.post_type || 'post';
+            return (editorType === 'page' && target.screen === 'pages') || (editorType !== 'page' && target.screen === 'posts');
+        }
+        if (route.screen !== target.screen) return false;
+        if (target.post_type && route.post_type && target.post_type !== route.post_type) return false;
+        if (target.taxonomy && route.taxonomy && target.taxonomy !== route.taxonomy) return false;
+        if (target.screen === 'classic') return route.url === target.url;
+        return true;
+    }
+
+    function Screen(props) {
+        var route = props.route || { screen: 'dashboard' };
+        if (route.screen === 'dashboard' || route.screen === 'plugin') return html`<${Dashboard} notify=${props.notify} go=${props.go} />`;
+        if (route.screen === 'posts') return html`<${PostList} type="post" notify=${props.notify} go=${props.go} />`;
+        if (route.screen === 'pages') return html`<${PostList} type="page" notify=${props.notify} go=${props.go} />`;
+        if (route.screen === 'editor') return html`<${Editor} route=${route} notify=${props.notify} go=${props.go} />`;
+        if (route.screen === 'media') return html`<${Media} notify=${props.notify} />`;
+        if (route.screen === 'comments') return html`<${Comments} notify=${props.notify} />`;
+        if (route.screen === 'users') return html`<${Users} notify=${props.notify} go=${props.go} />`;
+        if (route.screen === 'user' || route.screen === 'profile') return html`<${UserForm} route=${route} roles=${props.roles} notify=${props.notify} go=${props.go} />`;
+        if (route.screen === 'plugins') return html`<${Plugins} notify=${props.notify} />`;
+        if (route.screen === 'themes') return html`<${Themes} notify=${props.notify} />`;
+        if (route.screen === 'settings') return html`<${Settings} notify=${props.notify} />`;
+        if (route.screen === 'terms') return html`<${Terms} taxonomy=${route.taxonomy || 'category'} notify=${props.notify} />`;
+        return html`<${Classic} url=${route.url || window.location.href} />`;
+    }
+
+    function Dashboard(props) {
+        var _a = useState(null), data = _a[0], setData = _a[1];
+        var _b = useState(''), err = _b[0], setErr = _b[1];
+        useEffect(function () {
+            Api.get('dashboard').then(setData).catch(function (e) { setErr(e.message); });
+        }, []);
+        if (err) return html`<div className="mm-card">${err}</div>`;
+        if (!data) return html`<div className="mm-card">در حال خواندن آمار از API…</div>`;
+        return html`
+            <div>
+                <div className="mm-page-title">
+                    <h1>پیشخوان</h1>
+                    <button className="mm-btn mm-btn-primary" onClick=${function () { props.go(adminUrl('post-new.php'), { screen: 'editor', post_type: 'post', id: 0 }); }}>نوشته تازه</button>
+                </div>
+                <div className="mm-grid">
+                    ${(data.cards || []).map(function (card) {
+                        return html`<div className="mm-card" key=${card.id}><h3>${card.label}</h3><div className="mm-stat">${card.value}</div><div className="mm-hint">${card.hint}</div></div>`;
+                    })}
+                </div>
+                <div className="mm-grid" style=${{ marginTop: '16px', gridTemplateColumns: '1.4fr 1fr' }}>
+                    <div className="mm-card">
+                        <h3>آخرین نوشته‌ها</h3>
+                        <${SimpleTable}
+                            rows=${data.posts || []}
+                            cols=${[{ key: 'title', label: 'عنوان' }, { key: 'status', label: 'وضعیت' }, { key: 'date', label: 'تاریخ' }]}
+                            onRow=${function (row) { props.go(Api.sameOrigin(row.edit), { screen: 'editor', id: row.id }); }}
+                        />
+                    </div>
+                    <div className="mm-card">
+                        <h3>آخرین دیدگاه‌ها</h3>
+                        ${(data.comments || []).length ? (data.comments || []).map(function (c) {
+                            return html`<div key=${c.id} style=${{ padding: '8px 0', borderBottom: '1px solid var(--mm-line)' }}><strong>${c.author}</strong><div className="mm-hint">${c.content}</div></div>`;
+                        }) : html`<div className="mm-empty">دیدگاهی نیست</div>`}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function SimpleTable(props) {
+        var rows = props.rows || [];
+        if (!rows.length) return html`<div className="mm-empty">موردی نیست</div>`;
+        return html`
+            <div className="mm-table-wrap">
+                <table className="mm-table">
+                    <thead><tr>${props.cols.map(function (c) { return html`<th key=${c.key}>${c.label}</th>`; })}</tr></thead>
+                    <tbody>
+                        ${rows.map(function (row) {
+                            return html`<tr key=${row.id} onClick=${function () { props.onRow && props.onRow(row); }} style=${{ cursor: props.onRow ? 'pointer' : 'default' }}>
+                                ${props.cols.map(function (c) {
+                                    var val = row[c.key];
+                                    return html`<td key=${c.key}>${c.key === 'status' ? html`<${UI.Badge} status=${val} />` : val}</td>`;
+                                })}
+                            </tr>`;
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function PostList(props) {
+        var type = props.type;
+        var _a = useState([]), items = _a[0], setItems = _a[1];
+        var _b = useState('any'), status = _b[0], setStatus = _b[1];
+        var _c = useState(''), search = _c[0], setSearch = _c[1];
+        var _d = useState(1), page = _d[0], setPage = _d[1];
+        var _e = useState(1), pages = _e[0], setPages = _e[1];
+        var _f = useState(''), err = _f[0], setErr = _f[1];
+
+        function load() {
+            var qs = 'posts?type=' + encodeURIComponent(type) + '&status=' + encodeURIComponent(status) + '&page=' + page + '&search=' + encodeURIComponent(search);
+            Api.get(qs).then(function (res) {
+                setItems(res.items || []);
+                setPages(res.pages || 1);
+            }).catch(function (e) { setErr(e.message); });
+        }
+        useEffect(load, [type, status, page]);
+
+        return html`
+            <div>
+                <div className="mm-page-title">
+                    <h1>${type === 'page' ? 'برگه‌ها' : 'نوشته‌ها'}</h1>
+                    <button className="mm-btn mm-btn-primary" onClick=${function () {
+                        props.go(adminUrl('post-new.php', type === 'page' ? { post_type: 'page' } : null), { screen: 'editor', post_type: type, id: 0 });
+                    }}>افزودن</button>
+                </div>
+                <div className="mm-toolbar">
+                    <input className="mm-input" style=${{ maxWidth: '240px' }} value=${search} placeholder="جستجو" onInput=${function (e) { setSearch(e.target.value); }} />
+                    <div style=${{ minWidth: '200px' }}><${UI.SearchSelect} value=${status} options=${STATUS_OPTS} onChange=${function (v) { setStatus(v); setPage(1); }} /></div>
+                    <button className="mm-btn" onClick=${function () { setPage(1); load(); }}>اعمال</button>
+                </div>
+                ${err ? html`<div className="mm-card">${err}</div>` : html`
+                    <div className="mm-card">
+                        <${SimpleTable}
+                            rows=${items}
+                            cols=${[{ key: 'title', label: 'عنوان' }, { key: 'author', label: 'نویسنده' }, { key: 'status', label: 'وضعیت' }, { key: 'date', label: 'تاریخ' }]}
+                            onRow=${function (row) { props.go(Api.sameOrigin(row.edit), { screen: 'editor', id: row.id }); }}
+                        />
+                        <div className="mm-toolbar" style=${{ marginTop: '12px' }}>
+                            <button className="mm-btn" disabled=${page <= 1} onClick=${function () { setPage(page - 1); }}>قبلی</button>
+                            <span className="mm-hint">صفحه ${page} از ${pages || 1}</span>
+                            <button className="mm-btn" disabled=${page >= pages} onClick=${function () { setPage(page + 1); }}>بعدی</button>
+                        </div>
+                    </div>
+                `}
+            </div>
+        `;
+    }
+
+    function Editor(props) {
+        var id = props.route.id || 0;
+        var type = props.route.post_type || 'post';
+        var _a = useState({ title: '', content: '', excerpt: '', status: 'draft', type: type }), form = _a[0], setForm = _a[1];
+        var _b = useState(''), err = _b[0], setErr = _b[1];
+        useEffect(function () {
+            if (!id) {
+                setForm({ title: '', content: '', excerpt: '', status: 'draft', type: type });
+                return;
+            }
+            Api.get('posts/' + id).then(function (res) {
+                setForm({ title: res.title === '(بدون عنوان)' ? '' : res.title, content: res.content || '', excerpt: res.excerpt || '', status: res.status || 'draft', type: res.type || type });
+            }).catch(function (e) { setErr(e.message); });
+        }, [id]);
+
+        function save(nextStatus) {
+            var payload = Object.assign({}, form, { status: nextStatus || form.status, type: form.type || type });
+            var req = id ? Api.post('posts/' + id, payload) : Api.post('posts', payload);
+            req.then(function (res) {
+                props.notify('ذخیره شد');
+                if (!id) props.go(Api.sameOrigin(res.edit), { screen: 'editor', id: res.id });
+            }).catch(function (e) { setErr(e.message); });
+        }
+
+        return html`
+            <div>
+                <div className="mm-page-title">
+                    <h1>${id ? 'ویرایش' : 'افزودن'} ${type === 'page' ? 'برگه' : 'نوشته'}</h1>
+                    <div className="mm-toolbar">
+                        ${id ? html`<a className="mm-btn" href=${adminUrl('post.php', { post: id, action: 'edit', 'megamain-embed': 0 }) + '&megamain=off'}>ویرایشگر کلاسیک</a>` : null}
+                        <button className="mm-btn" onClick=${function () { save('draft'); }}>پیش‌نویس</button>
+                        <button className="mm-btn mm-btn-primary" onClick=${function () { save('publish'); }}>انتشار</button>
+                    </div>
+                </div>
+                ${err ? html`<div className="mm-card">${err}</div>` : null}
+                <div className="mm-card mm-form">
+                    <label>عنوان<input className="mm-input" value=${form.title} onInput=${function (e) { setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
+                    <label>متن<textarea className="mm-textarea" value=${form.content} onInput=${function (e) { setForm(Object.assign({}, form, { content: e.target.value })); }}></textarea></label>
+                    <label>چکیده<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.excerpt} onInput=${function (e) { setForm(Object.assign({}, form, { excerpt: e.target.value })); }}></textarea></label>
+                    <label>وضعیت<${UI.SearchSelect} value=${form.status} options=${SAVE_STATUS} onChange=${function (v) { setForm(Object.assign({}, form, { status: v })); }} /></label>
+                    ${id ? html`<button className="mm-btn mm-btn-danger" onClick=${function () {
+                        Api.del('posts/' + id).then(function () {
+                            props.notify('به زباله‌دان رفت');
+                            props.go(adminUrl(type === 'page' ? 'edit.php' : 'edit.php', type === 'page' ? { post_type: 'page' } : null), { screen: type === 'page' ? 'pages' : 'posts', post_type: type });
+                        }).catch(function (e) { setErr(e.message); });
+                    }}>حذف</button>` : null}
+                </div>
+            </div>
+        `;
+    }
+
+    function Media(props) {
+        var _a = useState([]), items = _a[0], setItems = _a[1];
+        var _b = useState(''), err = _b[0], setErr = _b[1];
+        function load() {
+            Api.get('media').then(function (res) { setItems(res.items || []); }).catch(function (e) { setErr(e.message); });
+        }
+        useEffect(load, []);
+        return html`
+            <div>
+                <div className="mm-page-title"><h1>رسانه</h1></div>
+                <div className="mm-card" style=${{ marginBottom: '14px' }}>
+                    <input type="file" onChange=${function (e) {
+                        var file = e.target.files && e.target.files[0];
+                        if (!file) return;
+                        Api.upload(file).then(function () { props.notify('فایل بارگذاری شد'); load(); }).catch(function (err2) { setErr(err2.message); });
+                    }} />
+                </div>
+                ${err ? html`<div className="mm-card">${err}</div>` : null}
+                <div className="mm-media-grid">
+                    ${items.map(function (item) {
+                        return html`<div className="mm-media-item" key=${item.id}>
+                            <img src=${item.thumb} alt="" />
+                            <div>
+                                <div>${item.title}</div>
+                                <button className="mm-btn mm-btn-danger" style=${{ marginTop: '6px' }} onClick=${function () {
+                                    Api.del('media/' + item.id).then(function () { props.notify('حذف شد'); load(); }).catch(function (e) { setErr(e.message); });
+                                }}>حذف</button>
+                            </div>
+                        </div>`;
+                    })}
+                </div>
+            </div>
+        `;
+    }
+
+    function Comments(props) {
+        var _a = useState([]), items = _a[0], setItems = _a[1];
+        var _b = useState('all'), status = _b[0], setStatus = _b[1];
+        var _c = useState(''), err = _c[0], setErr = _c[1];
+        function load() {
+            Api.get('comments?status=' + encodeURIComponent(status)).then(function (res) { setItems(res.items || []); }).catch(function (e) { setErr(e.message); });
+        }
+        useEffect(load, [status]);
+        function act(id, action) {
+            Api.post('comments/' + id, { action: action }).then(function () { props.notify('انجام شد'); load(); }).catch(function (e) { setErr(e.message); });
+        }
+        return html`
+            <div>
+                <div className="mm-page-title"><h1>دیدگاه‌ها</h1></div>
+                <div className="mm-toolbar" style=${{ maxWidth: '240px' }}><${UI.SearchSelect} value=${status} options=${COMMENT_STATUS} onChange=${setStatus} /></div>
+                ${err ? html`<div className="mm-card">${err}</div>` : null}
+                <div className="mm-card">
+                    ${items.length ? items.map(function (c) {
+                        return html`<div key=${c.id} style=${{ padding: '12px 0', borderBottom: '1px solid var(--mm-line)' }}>
+                            <div><strong>${c.author}</strong> روی ${c.post_title} <${UI.Badge} status=${c.status} /></div>
+                            <div className="mm-hint">${c.date}</div>
+                            <p>${c.content}</p>
+                            <div className="mm-toolbar">
+                                <button className="mm-btn" onClick=${function () { act(c.id, 'approve'); }}>تأیید</button>
+                                <button className="mm-btn" onClick=${function () { act(c.id, 'hold'); }}>در انتظار</button>
+                                <button className="mm-btn" onClick=${function () { act(c.id, 'spam'); }}>جفنگ</button>
+                                <button className="mm-btn mm-btn-danger" onClick=${function () { act(c.id, 'trash'); }}>حذف</button>
+                            </div>
+                        </div>`;
+                    }) : html`<div className="mm-empty">دیدگاهی نیست</div>`}
+                </div>
+            </div>
+        `;
+    }
+
+    function Users(props) {
+        var _a = useState([]), items = _a[0], setItems = _a[1];
+        var _b = useState(''), search = _b[0], setSearch = _b[1];
+        var _c = useState(''), err = _c[0], setErr = _c[1];
+        function load() {
+            Api.get('users?search=' + encodeURIComponent(search)).then(function (res) { setItems(res.items || []); }).catch(function (e) { setErr(e.message); });
+        }
+        useEffect(load, []);
+        return html`
+            <div>
+                <div className="mm-page-title">
+                    <h1>کاربران</h1>
+                    <button className="mm-btn mm-btn-primary" onClick=${function () { props.go(adminUrl('user-new.php'), { screen: 'user', id: 0 }); }}>کاربر تازه</button>
+                </div>
+                <div className="mm-toolbar">
+                    <input className="mm-input" style=${{ maxWidth: '240px' }} value=${search} placeholder="جستجو" onInput=${function (e) { setSearch(e.target.value); }} />
+                    <button className="mm-btn" onClick=${load}>جستجو</button>
+                </div>
+                ${err ? html`<div className="mm-card">${err}</div>` : html`
+                    <div className="mm-card">
+                        <${SimpleTable}
+                            rows=${items}
+                            cols=${[{ key: 'name', label: 'نام' }, { key: 'username', label: 'نام کاربری' }, { key: 'email', label: 'ایمیل' }, { key: 'role', label: 'نقش' }]}
+                            onRow=${function (row) { props.go(adminUrl('user-edit.php', { user_id: row.id }), { screen: 'user', id: row.id }); }}
+                        />
+                    </div>
+                `}
+            </div>
+        `;
+    }
+
+    function UserForm(props) {
+        var id = props.route.screen === 'profile' ? (boot.user && boot.user.id) : (props.route.id || 0);
+        var isProfile = props.route.screen === 'profile';
+        var _a = useState({ username: '', name: '', email: '', role: 'subscriber', password: '' }), form = _a[0], setForm = _a[1];
+        var _b = useState(''), err = _b[0], setErr = _b[1];
+        useEffect(function () {
+            if (!id) return;
+            Api.get(isProfile ? 'profile' : ('users/' + id)).then(function (res) {
+                setForm({ username: res.username, name: res.name, email: res.email, role: res.role, password: '' });
+            }).catch(function (e) { setErr(e.message); });
+        }, [id]);
+        function save() {
+            var path = isProfile ? 'profile' : (id ? 'users/' + id : 'users');
+            Api.post(path, form).then(function () { props.notify('ذخیره شد'); }).catch(function (e) { setErr(e.message); });
+        }
+        return html`
+            <div>
+                <div className="mm-page-title"><h1>${isProfile ? 'شناسنامه' : (id ? 'ویرایش کاربر' : 'کاربر تازه')}</h1></div>
+                ${err ? html`<div className="mm-card">${err}</div>` : null}
+                <div className="mm-card mm-form">
+                    ${!id ? html`<label>نام کاربری<input className="mm-input" value=${form.username} onInput=${function (e) { setForm(Object.assign({}, form, { username: e.target.value })); }} /></label>` : null}
+                    <label>نام نمایشی<input className="mm-input" value=${form.name} onInput=${function (e) { setForm(Object.assign({}, form, { name: e.target.value })); }} /></label>
+                    <label>ایمیل<input className="mm-input" value=${form.email} onInput=${function (e) { setForm(Object.assign({}, form, { email: e.target.value })); }} /></label>
+                    ${!isProfile ? html`<label>نقش<${UI.SearchSelect} value=${form.role} options=${props.roles} onChange=${function (v) { setForm(Object.assign({}, form, { role: v })); }} /></label>` : null}
+                    <label>رمز تازه<input className="mm-input" type="password" value=${form.password} onInput=${function (e) { setForm(Object.assign({}, form, { password: e.target.value })); }} /></label>
+                    <button className="mm-btn mm-btn-primary" onClick=${save}>ذخیره</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function Plugins(props) {
+        var _a = useState([]), items = _a[0], setItems = _a[1];
+        var _b = useState(''), q = _b[0], setQ = _b[1];
+        var _c = useState(''), err = _c[0], setErr = _c[1];
+        function load() { Api.get('plugins').then(function (res) { setItems(res.items || []); }).catch(function (e) { setErr(e.message); }); }
+        useEffect(load, []);
+        var filtered = items.filter(function (p) { return UI.normalize(p.name + ' ' + p.file).indexOf(UI.normalize(q)) !== -1; });
+        return html`
+            <div>
+                <div className="mm-page-title"><h1>افزونه‌ها</h1></div>
+                <div className="mm-toolbar"><input className="mm-input" style=${{ maxWidth: '260px' }} value=${q} placeholder="جستجوی افزونه" onInput=${function (e) { setQ(e.target.value); }} /></div>
+                ${err ? html`<div className="mm-card">${err}</div>` : null}
+                <div className="mm-card">
+                    ${filtered.map(function (p) {
+                        return html`<div key=${p.file} style=${{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '12px 0', borderBottom: '1px solid var(--mm-line)' }}>
+                            <div><strong>${p.name}</strong> <${UI.Badge} status=${p.active ? 'active' : 'draft'} label=${p.active ? 'فعال' : 'غیرفعال'} /><div className="mm-hint">${p.description}</div></div>
+                            <button className="mm-btn" onClick=${function () {
+                                Api.post('plugins/toggle', { file: p.file, active: !p.active }).then(function () { props.notify('وضعیت افزونه عوض شد'); load(); }).catch(function (e) { setErr(e.message); });
+                            }}>${p.active ? 'غیرفعال' : 'فعال'}</button>
+                        </div>`;
+                    })}
+                </div>
+            </div>
+        `;
+    }
+
+    function Themes(props) {
+        var _a = useState([]), items = _a[0], setItems = _a[1];
+        var _b = useState(''), err = _b[0], setErr = _b[1];
+        function load() { Api.get('themes').then(function (res) { setItems(res.items || []); }).catch(function (e) { setErr(e.message); }); }
+        useEffect(load, []);
+        return html`
+            <div>
+                <div className="mm-page-title"><h1>پوسته‌ها</h1></div>
+                ${err ? html`<div className="mm-card">${err}</div>` : null}
+                <div className="mm-grid">
+                    ${items.map(function (t) {
+                        return html`<div className="mm-card" key=${t.stylesheet}>
+                            ${t.screenshot ? html`<img src=${t.screenshot} alt="" style=${{ width: '100%', borderRadius: '12px', marginBottom: '10px' }} />` : null}
+                            <strong>${t.name}</strong>
+                            <div className="mm-hint">${t.author} · ${t.version}</div>
+                            ${t.active ? html`<div className="mm-badge ok" style=${{ marginTop: '10px' }}>فعال</div>` : html`<button className="mm-btn mm-btn-primary" style=${{ marginTop: '10px' }} onClick=${function () {
+                                Api.post('themes/activate', { stylesheet: t.stylesheet }).then(function () { props.notify('پوسته فعال شد'); load(); }).catch(function (e) { setErr(e.message); });
+                            }}>فعال‌سازی</button>`}
+                        </div>`;
+                    })}
+                </div>
+            </div>
+        `;
+    }
+
+    function Settings(props) {
+        var _a = useState(null), form = _a[0], setForm = _a[1];
+        var _b = useState(''), err = _b[0], setErr = _b[1];
+        useEffect(function () {
+            Api.get('settings').then(setForm).catch(function (e) { setErr(e.message); });
+        }, []);
+        if (err) return html`<div className="mm-card">${err}</div>`;
+        if (!form) return html`<div className="mm-card">در حال خواندن تنظیمات…</div>`;
+        function set(key, value) { setForm(Object.assign({}, form, (function () { var n = {}; n[key] = value; return n; })())); }
+        return html`
+            <div>
+                <div className="mm-page-title"><h1>تنظیمات عمومی</h1></div>
+                <div className="mm-card mm-form">
+                    <label>نام سایت<input className="mm-input" value=${form.blogname || ''} onInput=${function (e) { set('blogname', e.target.value); }} /></label>
+                    <label>معرفی کوتاه<input className="mm-input" value=${form.blogdescription || ''} onInput=${function (e) { set('blogdescription', e.target.value); }} /></label>
+                    <label>ایمیل مدیر<input className="mm-input" value=${form.admin_email || ''} onInput=${function (e) { set('admin_email', e.target.value); }} /></label>
+                    <label>منطقه زمانی<input className="mm-input" value=${form.timezone_string || ''} onInput=${function (e) { set('timezone_string', e.target.value); }} /></label>
+                    <label>تعداد نوشته در صفحه<input className="mm-input" value=${form.posts_per_page || 10} onInput=${function (e) { set('posts_per_page', e.target.value); }} /></label>
+                    <label>نشانی وردپرس<input className="mm-input" value=${form.siteurl || ''} readOnly /></label>
+                    <label><input type="checkbox" checked=${form.takeover === '1' || form.takeover === 1 || form.takeover === true} onChange=${function (e) { set('takeover', e.target.checked ? '1' : '0'); }} /> پوسته React فعال باشد</label>
+                    <button className="mm-btn mm-btn-primary" onClick=${function () {
+                        Api.post('settings', form).then(function (res) { setForm(res); props.notify('تنظیمات ذخیره شد'); }).catch(function (e) { setErr(e.message); });
+                    }}>ذخیره</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function Terms(props) {
+        var tax = props.taxonomy || 'category';
+        var _a = useState([]), items = _a[0], setItems = _a[1];
+        var _b = useState(''), name = _b[0], setName = _b[1];
+        var _c = useState(''), err = _c[0], setErr = _c[1];
+        function load() { Api.get('terms?taxonomy=' + encodeURIComponent(tax)).then(function (res) { setItems(res.items || []); }).catch(function (e) { setErr(e.message); }); }
+        useEffect(load, [tax]);
+        return html`
+            <div>
+                <div className="mm-page-title"><h1>${tax === 'post_tag' ? 'برچسب‌ها' : 'دسته‌ها'}</h1></div>
+                <div className="mm-toolbar">
+                    <input className="mm-input" style=${{ maxWidth: '240px' }} value=${name} placeholder="نام تازه" onInput=${function (e) { setName(e.target.value); }} />
+                    <button className="mm-btn mm-btn-primary" onClick=${function () {
+                        Api.post('terms', { taxonomy: tax, name: name }).then(function () { setName(''); props.notify('اضافه شد'); load(); }).catch(function (e) { setErr(e.message); });
+                    }}>افزودن</button>
+                </div>
+                ${err ? html`<div className="mm-card">${err}</div>` : null}
+                <div className="mm-card">
+                    <${SimpleTable} rows=${items} cols=${[{ key: 'name', label: 'نام' }, { key: 'slug', label: 'نامک' }, { key: 'count', label: 'تعداد' }]} />
+                </div>
+            </div>
+        `;
+    }
+
+    function Classic(props) {
+        var src = Api.sameOrigin(props.url);
+        try {
+            var u = new URL(Api.sameOrigin(props.url), window.location.origin);
+            u.searchParams.set('megamain-embed', '1');
+            u.searchParams.delete('megamain');
+            src = u.toString();
+        } catch (e) {}
+        return html`
+            <div>
+                <div className="mm-page-title">
+                    <h1>صفحه سازگار</h1>
+                    <a className="mm-btn" href=${Api.sameOrigin(props.url) + (String(props.url).indexOf('?') >= 0 ? '&' : '?') + 'megamain=off'}>باز کردن کلاسیک</a>
+                </div>
+                <iframe className="mm-classic" src=${src} title="classic-admin"></iframe>
+            </div>
+        `;
+    }
+
+    var root = document.getElementById('megamain-root');
+    if (root) {
+        ReactDOM.createRoot(root).render(html`<${App} />`);
+    }
+})(window);

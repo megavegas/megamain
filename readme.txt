@@ -4,7 +4,7 @@ Tags: admin, dashboard, react, tailadmin, rest-api
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.4.3
+Stable tag: 1.4.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,11 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. پیشخوان را باز کنید.
 
 == Changelog ==
+
+= 1.4.4 =
+* منو همبرگری و آف‌کانواس شد و جستجوی منو داخل همان پنل قرار گرفت
+* آیکون منو از آیکون خود وردپرس به فونت‌آوسام لایت نگاشت می‌شود
+* آیتم جاری و زیرمنوی فعال از روی نشانی صفحه تشخیص داده می‌شود
 
 = 1.4.3 =
 * دکمه ویرایشگر کلاسیک از صفحه ویرایش برداشته شد

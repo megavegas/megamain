@@ -56,13 +56,35 @@ a { color: var(--mm-brand); text-decoration: none; }
     width: var(--mm-sidebar-w);
     background: var(--mm-sidebar);
     border-inline-end: 1px solid var(--mm-line);
-    position: sticky;
-    top: 0;
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
     height: 100vh;
     overflow: auto;
     padding: 20px 16px 32px;
-    flex: 0 0 var(--mm-sidebar-w);
+    z-index: 40;
+    transform: translateX(-105%);
+    transition: transform .2s ease;
+    box-shadow: var(--mm-shadow);
+    pointer-events: none;
 }
+
+html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
+
+.mm-app.nav-open .mm-sidebar {
+    transform: none;
+    pointer-events: auto;
+}
+
+.mm-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 24, 40, 0.45);
+    z-index: 30;
+}
+
+.mm-nav-close { margin-inline-start: auto; }
 
 .mm-brand {
     display: flex;
@@ -137,9 +159,14 @@ a { color: var(--mm-brand); text-decoration: none; }
 }
 
 .mm-search {
-    flex: 1;
-    max-width: 430px;
     position: relative;
+    margin: 0 0 12px;
+}
+
+.mm-sidebar .mm-search-pop {
+    position: static;
+    margin-top: 6px;
+    box-shadow: none;
 }
 
 .mm-search input, .mm-input, .mm-textarea, .mm-ss input {
@@ -480,23 +507,8 @@ a { color: var(--mm-brand); text-decoration: none; }
 }
 
 @media (max-width: 1024px) {
-    .mm-sidebar {
-        position: fixed;
-        inset-inline-start: 0;
-        transform: translateX(110%);
-        z-index: 40;
-        transition: transform .2s ease;
-    }
-    html[dir="rtl"] .mm-sidebar { transform: translateX(-110%); }
-    .mm-app.nav-open .mm-sidebar { transform: none; }
-    .mm-overlay {
-        display: block;
-        position: fixed;
-        inset: 0;
-        background: rgba(16, 24, 40, 0.45);
-        z-index: 30;
-    }
     .mm-grid { grid-template-columns: 1fr 1fr; }
+    .mm-header { flex-wrap: wrap; }
 }
 
 @media (max-width: 720px) {

@@ -13,7 +13,21 @@ class MegaMain_Menu
 {
     public static function cache_key()
     {
-        return 'megamain_menu_' . get_current_user_id();
+        return 'megamain_menu_' . MEGAMAIN_VERSION . '_' . get_current_user_id();
+    }
+
+    public static function clean_title($html)
+    {
+        $html = (string) $html;
+        $html = preg_replace('/<span\b[^>]*class=(["\'])[^"\']*\b(?:awaiting-mod|pending-count|update-plugins|plugin-count|theme-count|menu-counter|screen-reader-text|count-\d+)\b[^"\']*\1[^>]*>.*?<\/span>/is', '', $html);
+        $previous = null;
+        while ($previous !== $html) {
+            $previous = $html;
+            $html = preg_replace('/<span\b[^>]*>\s*<\/span>/is', '', $html);
+        }
+        $text = wp_strip_all_tags($html);
+        $text = html_entity_decode($text, ENT_QUOTES, 'UTF-8');
+        return trim(preg_replace('/\s+/u', ' ', $text));
     }
 
     public static function remember()
@@ -55,8 +69,8 @@ class MegaMain_Menu
             if (!current_user_can($cap)) {
                 continue;
             }
-            $slug = isset($row[2]) ? $row[2] : '';
-            $title = wp_strip_all_tags((string) $row[0]);
+            $slug = isset($row[2]) ? html_entity_decode((string) $row[2], ENT_QUOTES, 'UTF-8') : '';
+            $title = self::clean_title($row[0]);
             $icon = isset($row[6]) ? $row[6] : '';
             $item = array(
                 'id' => $slug,
@@ -76,11 +90,11 @@ class MegaMain_Menu
                     if (!current_user_can($child_cap)) {
                         continue;
                     }
-                    $child_slug = isset($child[2]) ? $child[2] : '';
+                    $child_slug = isset($child[2]) ? html_entity_decode((string) $child[2], ENT_QUOTES, 'UTF-8') : '';
                     $child_url = self::menu_url($child_slug, $slug);
                     $item['children'][] = array(
                         'id' => $child_slug,
-                        'title' => wp_strip_all_tags((string) $child[0]),
+                        'title' => self::clean_title($child[0]),
                         'cap' => $child_cap,
                         'url' => $child_url,
                         'route' => self::route_for_url($child_url),
@@ -127,6 +141,8 @@ class MegaMain_Menu
 
     public static function menu_url($slug, $parent = '')
     {
+        $slug = html_entity_decode((string) $slug, ENT_QUOTES, 'UTF-8');
+        $parent = html_entity_decode((string) $parent, ENT_QUOTES, 'UTF-8');
         if ($slug === '') {
             return admin_url();
         }
@@ -136,10 +152,12 @@ class MegaMain_Menu
         if (strpos($slug, '.php') !== false) {
             return admin_url($slug);
         }
+        $page = (strpos($slug, '&') !== false || strpos($slug, '=') !== false) ? $slug : rawurlencode($slug);
         if ($parent !== '' && strpos($parent, '.php') !== false) {
-            return admin_url($parent . '?page=' . rawurlencode($slug));
+            $join = strpos($parent, '?') === false ? '?' : '&';
+            return admin_url($parent . $join . 'page=' . $page);
         }
-        return admin_url('admin.php?page=' . rawurlencode($slug));
+        return admin_url('admin.php?page=' . $page);
     }
 
     public static function route_for_url($url)
@@ -174,10 +192,11 @@ class MegaMain_Menu
         }
         if ($file === 'post.php' && !empty($query['post'])) {
             $post = get_post((int) $query['post']);
+            $type = $post ? $post->post_type : (isset($query['post_type']) ? $query['post_type'] : 'post');
             if ($post && !in_array($post->post_type, array('post', 'page'), true)) {
-                return array('screen' => 'classic', 'url' => $url);
+                return array('screen' => 'classic', 'url' => $url, 'post_type' => $post->post_type, 'id' => (int) $post->ID);
             }
-            return array('screen' => 'editor', 'id' => (int) $query['post']);
+            return array('screen' => 'editor', 'id' => (int) $query['post'], 'post_type' => $type === 'page' ? 'page' : 'post');
         }
         if ($file === 'upload.php') {
             return array('screen' => 'media');

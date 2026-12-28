@@ -47,6 +47,9 @@ megamain_assert(is_readable($root . '/core/class-megamain-companions.php'), 'com
 megamain_assert(is_readable($root . '/modules/companions/module.php'), 'companions module');
 megamain_assert(strpos($app, 'محتوا') !== false && strpos($app, 'سئو') !== false && strpos($app, 'نمایش') !== false, 'editor tabs');
 megamain_assert(strpos($app, 'TinyBox') !== false, 'tinymce editor ui');
+megamain_assert(strpos($app, 'mm-sidebar .mm-search input') !== false && strpos($app, 'itemIsCurrent') !== false, 'offcanvas menu search');
+$menuPhp = file_get_contents($root . '/includes/class-megamain-menu.php');
+megamain_assert(strpos($menuPhp, 'html_entity_decode') !== false && strpos($menuPhp, 'clean_title') !== false, 'menu urls and titles');
 $updater = file_get_contents($root . '/core/class-megamain-updater.php');
 megamain_assert(strpos($updater, 'api.github.com') !== false && strpos($updater, 'cdn.jsdelivr.net') !== false, 'git version fallbacks');
 

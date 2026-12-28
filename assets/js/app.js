@@ -54,8 +54,11 @@
         }
         if (path === 'post.php') {
             var postType = q.get('post_type') || '';
-            if (postType && postType !== 'post' && postType !== 'page') return { screen: 'classic', url: href };
-            return { screen: 'editor', id: parseInt(q.get('post') || '0', 10) };
+            if (boot.route && boot.route.id && String(boot.route.id) === String(q.get('post') || '') && boot.route.post_type) {
+                postType = postType || boot.route.post_type;
+            }
+            if (postType && postType !== 'post' && postType !== 'page') return { screen: 'classic', url: href, post_type: postType, id: parseInt(q.get('post') || '0', 10) };
+            return { screen: 'editor', id: parseInt(q.get('post') || '0', 10), post_type: postType || '' };
         }
         if (path === 'upload.php' || path === 'media-new.php') return { screen: 'media' };
         if (path === 'edit-comments.php') return { screen: 'comments' };
@@ -79,27 +82,239 @@
         return { screen: 'classic', url: href };
     }
 
-    function menuIcon(id) {
-        id = String(id || '');
-        if (id.indexOf('index.php') === 0) return 'fa-gauge';
-        if (id.indexOf('edit.php?post_type=page') !== -1 || id === 'edit.php?post_type=page') return 'fa-file-lines';
-        if (id.indexOf('edit.php') === 0) return 'fa-pen-to-square';
-        if (id.indexOf('upload.php') === 0) return 'fa-photo-film';
-        if (id.indexOf('edit-comments.php') === 0) return 'fa-comments';
-        if (id.indexOf('themes.php') === 0 || id.indexOf('themes') === 0) return 'fa-palette';
-        if (id.indexOf('plugins.php') === 0) return 'fa-puzzle-piece';
-        if (id.indexOf('users.php') === 0) return 'fa-users';
-        if (id.indexOf('options-general.php') === 0) return 'fa-gear';
-        if (id.indexOf('tools.php') === 0) return 'fa-screwdriver-wrench';
-        if (id.indexOf('update-core.php') === 0 || id.indexOf('updates') !== -1) return 'fa-arrows-rotate';
-        if (id.indexOf('megamain') !== -1) return 'fa-table-layout';
-        if (id.indexOf('megatran') !== -1) return 'fa-language';
-        if (id.indexOf('megaai') !== -1) return 'fa-cloud';
-        if (id.indexOf('megao') !== -1) return 'fa-magnifying-glass';
-        if (id.indexOf('megaformg') !== -1) return 'fa-rectangle-list';
-        if (id.indexOf('changemobile') !== -1) return 'fa-mobile';
-        if (id.indexOf('megashell') !== -1 || id.indexOf('ms_') !== -1) return 'fa-layer-group';
+    var DASH_ICONS = {
+        'dashicons-dashboard': 'fa-gauge',
+        'dashicons-admin-post': 'fa-pen-to-square',
+        'dashicons-admin-page': 'fa-file-lines',
+        'dashicons-admin-media': 'fa-photo-film',
+        'dashicons-admin-comments': 'fa-comments',
+        'dashicons-admin-appearance': 'fa-palette',
+        'dashicons-admin-plugins': 'fa-puzzle-piece',
+        'dashicons-admin-users': 'fa-users',
+        'dashicons-admin-tools': 'fa-screwdriver-wrench',
+        'dashicons-admin-settings': 'fa-gear',
+        'dashicons-admin-generic': 'fa-gear',
+        'dashicons-admin-home': 'fa-house',
+        'dashicons-admin-site': 'fa-globe',
+        'dashicons-admin-network': 'fa-globe',
+        'dashicons-admin-customizer': 'fa-sliders',
+        'dashicons-admin-collapse': 'fa-bars',
+        'dashicons-portfolio': 'fa-briefcase',
+        'dashicons-groups': 'fa-user-group',
+        'dashicons-businessman': 'fa-user',
+        'dashicons-calendar': 'fa-calendar',
+        'dashicons-calendar-alt': 'fa-calendar',
+        'dashicons-editor-help': 'fa-circle-question',
+        'dashicons-feedback': 'fa-rectangle-list',
+        'dashicons-format-chat': 'fa-comments',
+        'dashicons-cart': 'fa-cart-shopping',
+        'dashicons-products': 'fa-box',
+        'dashicons-store': 'fa-store',
+        'dashicons-megaphone': 'fa-bullhorn',
+        'dashicons-chart-bar': 'fa-chart-column',
+        'dashicons-chart-line': 'fa-chart-line',
+        'dashicons-chart-area': 'fa-chart-line',
+        'dashicons-chart-pie': 'fa-chart-pie',
+        'dashicons-database': 'fa-database',
+        'dashicons-translation': 'fa-language',
+        'dashicons-cloud': 'fa-cloud',
+        'dashicons-layout': 'fa-table-columns',
+        'dashicons-forms': 'fa-rectangle-list',
+        'dashicons-email': 'fa-envelope',
+        'dashicons-email-alt': 'fa-envelope',
+        'dashicons-money': 'fa-wallet',
+        'dashicons-money-alt': 'fa-money-bill',
+        'dashicons-media-spreadsheet': 'fa-file-invoice',
+        'dashicons-media-document': 'fa-file-lines',
+        'dashicons-media-default': 'fa-file',
+        'dashicons-images-alt': 'fa-image',
+        'dashicons-format-image': 'fa-image',
+        'dashicons-category': 'fa-folder-open',
+        'dashicons-tag': 'fa-tag',
+        'dashicons-tags': 'fa-tags',
+        'dashicons-location': 'fa-location-dot',
+        'dashicons-location-alt': 'fa-location-dot',
+        'dashicons-shield': 'fa-shield',
+        'dashicons-shield-alt': 'fa-shield',
+        'dashicons-admin-links': 'fa-link',
+        'dashicons-networking': 'fa-sitemap',
+        'dashicons-performance': 'fa-bolt',
+        'dashicons-update': 'fa-arrows-rotate',
+        'dashicons-star-filled': 'fa-star',
+        'dashicons-star-empty': 'fa-star',
+        'dashicons-yes': 'fa-circle-check',
+        'dashicons-info': 'fa-circle-info',
+        'dashicons-editor-code': 'fa-code',
+        'dashicons-hammer': 'fa-wrench',
+        'dashicons-building': 'fa-building',
+        'dashicons-id': 'fa-id-card',
+        'dashicons-id-alt': 'fa-id-card',
+        'dashicons-welcome-widgets-menus': 'fa-table-cells',
+        'dashicons-welcome-write-blog': 'fa-pen-to-square',
+        'dashicons-welcome-view-site': 'fa-globe',
+        'dashicons-smartphone': 'fa-mobile',
+        'dashicons-tablet': 'fa-tablet',
+        'dashicons-desktop': 'fa-desktop',
+        'dashicons-search': 'fa-magnifying-glass',
+        'dashicons-clipboard': 'fa-clipboard-list',
+        'dashicons-list-view': 'fa-list',
+        'dashicons-grid-view': 'fa-table-cells',
+        'dashicons-screenoptions': 'fa-sliders',
+        'dashicons-archive': 'fa-box-archive',
+        'dashicons-book': 'fa-book',
+        'dashicons-book-alt': 'fa-book',
+        'dashicons-download': 'fa-download',
+        'dashicons-upload': 'fa-upload',
+        'dashicons-lock': 'fa-lock',
+        'dashicons-unlock': 'fa-lock-open',
+        'dashicons-flag': 'fa-flag',
+        'dashicons-heart': 'fa-heart',
+        'dashicons-share': 'fa-share-nodes',
+        'dashicons-rss': 'fa-rss',
+        'dashicons-video-alt': 'fa-video',
+        'dashicons-format-video': 'fa-video',
+        'dashicons-format-audio': 'fa-music',
+        'dashicons-microphone': 'fa-microphone',
+        'dashicons-camera': 'fa-camera',
+        'dashicons-palmtree': 'fa-tree',
+        'dashicons-tickets': 'fa-ticket',
+        'dashicons-awards': 'fa-award',
+        'dashicons-nametag': 'fa-id-badge',
+        'dashicons-buddicons-buddypress-logo': 'fa-users',
+        'core-admin/tag': 'fa-tag',
+        'core-admin/payment': 'fa-credit-card',
+        'core-admin/home': 'fa-house',
+        'woocommerce/megaphone': 'fa-bullhorn',
+        'woocommerce/logo': 'fa-cart-shopping'
+    };
+
+    function menuIcon(item) {
+        var icon = String((item && item.icon) || '');
+        var id = String((item && item.id) || item || '').toLowerCase();
+        var title = String((item && item.title) || '').toLowerCase();
+        var generic = !icon || icon === 'none' || icon === 'div' || icon === 'dashicons-admin-generic' || icon.indexOf('data:') === 0;
+        if (!generic && DASH_ICONS[icon]) return DASH_ICONS[icon];
+        var hay = id + ' ' + title + ' ' + icon.toLowerCase();
+        if (hay.indexOf('index.php') !== -1 || hay.indexOf('dashboard') !== -1 || hay.indexOf('پیشخوان') !== -1) return 'fa-gauge';
+        if (hay.indexOf('post_type=page') !== -1 || title === 'pages' || title.indexOf('برگه') !== -1) return 'fa-file-lines';
+        if (hay.indexOf('product') !== -1 || hay.indexOf('woocommerce') !== -1 || hay.indexOf('محصول') !== -1) return 'fa-cart-shopping';
+        if (hay.indexOf('coupon') !== -1) return 'fa-percent';
+        if (hay.indexOf('order') !== -1 || hay.indexOf('سفارش') !== -1) return 'fa-receipt';
+        if (hay.indexOf('payment') !== -1 || hay.indexOf('پرداخت') !== -1) return 'fa-credit-card';
+        if (hay.indexOf('marketing') !== -1 || hay.indexOf('megaphone') !== -1) return 'fa-bullhorn';
+        if (hay.indexOf('analytics') !== -1 || hay.indexOf('chart') !== -1) return 'fa-chart-line';
+        if (hay.indexOf('inquiry') !== -1 || hay.indexOf('درخواست') !== -1) return 'fa-inbox';
+        if (hay.indexOf('portfolio') !== -1 || hay.indexOf('نمونه') !== -1) return 'fa-briefcase';
+        if (hay.indexOf('member') !== -1 || hay.indexOf('اعضا') !== -1) return 'fa-user-group';
+        if (hay.indexOf('event') !== -1 || hay.indexOf('رویداد') !== -1) return 'fa-calendar';
+        if (hay.indexOf('faq') !== -1 || hay.indexOf('پرسش') !== -1) return 'fa-circle-question';
+        if (hay.indexOf('upload.php') !== -1 || hay.indexOf('media') !== -1 || hay.indexOf('رسانه') !== -1) return 'fa-photo-film';
+        if (hay.indexOf('comment') !== -1 || hay.indexOf('دیدگاه') !== -1) return 'fa-comments';
+        if (hay.indexOf('edit.php') !== -1 || hay.indexOf('post') !== -1 || hay.indexOf('نوشته') !== -1) return 'fa-pen-to-square';
+        if (hay.indexOf('theme') !== -1 || hay.indexOf('appearance') !== -1 || hay.indexOf('پوسته') !== -1 || hay.indexOf('megashell') !== -1) return 'fa-palette';
+        if (hay.indexOf('plugin') !== -1 || hay.indexOf('افزونه') !== -1) return 'fa-puzzle-piece';
+        if (hay.indexOf('user') !== -1 || hay.indexOf('کاربر') !== -1) return 'fa-users';
+        if (hay.indexOf('option') !== -1 || hay.indexOf('setting') !== -1 || hay.indexOf('تنظیم') !== -1) return 'fa-gear';
+        if (hay.indexOf('tool') !== -1 || hay.indexOf('ابزار') !== -1) return 'fa-screwdriver-wrench';
+        if (hay.indexOf('update') !== -1) return 'fa-arrows-rotate';
+        if (hay.indexOf('elementor') !== -1) return 'fa-layer-group';
+        if (hay.indexOf('megamain') !== -1) return 'fa-table-columns';
+        if (hay.indexOf('megatran') !== -1) return 'fa-language';
+        if (hay.indexOf('megaai') !== -1) return 'fa-cloud';
+        if (hay.indexOf('megao') !== -1) return 'fa-magnifying-glass';
+        if (hay.indexOf('megaform') !== -1) return 'fa-rectangle-list';
+        if (hay.indexOf('megawoo') !== -1 || hay.indexOf('invoice') !== -1 || hay.indexOf('فاکتور') !== -1) return 'fa-file-invoice';
+        if (hay.indexOf('changemobile') !== -1) return 'fa-mobile';
+        if (hay.indexOf('database') !== -1 || hay.indexOf('db-engine') !== -1) return 'fa-database';
         return 'fa-folder';
+    }
+
+    function adminLocation(href) {
+        var parsed = new URL(href || window.location.href, window.location.origin);
+        var params = parsed.searchParams;
+        params.delete('megamain');
+        params.delete('megamain-embed');
+        params.delete('from');
+        var file = parsed.pathname.split('/').pop() || '';
+        if (file === 'wp-admin' || file === '') file = 'index.php';
+        return {
+            file: file,
+            page: params.get('page') || '',
+            post_type: params.get('post_type') || '',
+            taxonomy: params.get('taxonomy') || '',
+            tab: params.get('tab') || '',
+            path: params.get('path') || '',
+            section: params.get('section') || '',
+            p: params.get('p') || '',
+            post: params.get('post') || '',
+            user_id: params.get('user_id') || '',
+            action: params.get('action') || ''
+        };
+    }
+
+    function sameAdminScreen(current, target) {
+        if (!current || !target) return false;
+        if (current.file !== target.file) return false;
+        if ((current.page || '') !== (target.page || '')) return false;
+        var currentType = current.post_type || (current.file === 'edit.php' || current.file === 'post-new.php' ? 'post' : '');
+        var targetType = target.post_type || (target.file === 'edit.php' || target.file === 'post-new.php' ? 'post' : '');
+        if (currentType !== targetType && (current.file === 'edit.php' || current.file === 'post-new.php' || current.post_type || target.post_type)) return false;
+        if ((current.taxonomy || '') !== (target.taxonomy || '')) return false;
+        if ((current.tab || '') !== (target.tab || '')) return false;
+        if ((current.path || '') !== (target.path || '')) return false;
+        if ((current.p || '') !== (target.p || '')) return false;
+        if (target.file === 'post.php' && (current.post || '') !== (target.post || '')) return false;
+        if (target.file === 'user-edit.php' && (current.user_id || '') !== (target.user_id || '')) return false;
+        return true;
+    }
+
+    function resolvedPostType(route) {
+        var here = adminLocation(window.location.href);
+        if (here.post_type) return here.post_type;
+        if (route && route.post_type) return route.post_type;
+        if (boot.route && boot.route.post_type && String(boot.route.id || '') === String(here.post || (route && route.id) || '')) return boot.route.post_type;
+        if (here.file === 'post-new.php') return here.post_type || (route && route.post_type) || 'post';
+        return (route && route.post_type) || '';
+    }
+
+    function childIsCurrent(child, route) {
+        if (!child || !child.url) return false;
+        var current = adminLocation(window.location.href);
+        var target = adminLocation(Api.sameOrigin(child.url));
+        var type = resolvedPostType(route);
+        if (current.file === 'post.php' && current.post) {
+            if (!type) return false;
+            return target.file === 'edit.php' && !target.page && (target.post_type || 'post') === type;
+        }
+        if (current.file === 'post-new.php') {
+            return target.file === 'post-new.php' && (target.post_type || 'post') === (current.post_type || type || 'post');
+        }
+        if (current.file === 'user-edit.php') return target.file === 'users.php' && !target.page;
+        if (current.file === 'profile.php') return target.file === 'profile.php';
+        if (current.file === 'media-new.php') return target.file === 'media-new.php';
+        return sameAdminScreen(current, target);
+    }
+
+    function itemIsCurrent(item, route) {
+        if (!item) return false;
+        var children = item.children || [];
+        for (var i = 0; i < children.length; i++) {
+            if (childIsCurrent(children[i], route)) return true;
+        }
+        if (children.length) return false;
+        if (!item.url) return false;
+        var current = adminLocation(window.location.href);
+        var target = adminLocation(Api.sameOrigin(item.url));
+        if (current.file === 'post.php' && current.post) {
+            var type = resolvedPostType(route);
+            return !!type && target.file === 'edit.php' && (target.post_type || 'post') === type;
+        }
+        return sameAdminScreen(current, target);
+    }
+
+    function menuTextMatch(text, query) {
+        if (!query) return true;
+        return UI.normalize(text).indexOf(UI.normalize(query)) !== -1;
     }
 
     function adminUrl(file, params) {
@@ -116,7 +331,10 @@
         var _a = useState(function () {
             var route = parseRoute();
             if (boot.route && boot.route.screen === 'classic' && route.screen !== 'classic') {
-                return { screen: 'classic', url: boot.route.url || window.location.href };
+                return { screen: 'classic', url: boot.route.url || window.location.href, post_type: boot.route.post_type || '', id: boot.route.id || 0 };
+            }
+            if (boot.route && boot.route.post_type && !route.post_type) {
+                route.post_type = boot.route.post_type;
             }
             return route;
         }), route = _a[0], setRoute = _a[1];
@@ -174,10 +392,14 @@
             }
             window.addEventListener('message', onEmbed);
             function onKey(ev) {
+                if (ev.key === 'Escape') setNavOpen(false);
                 if ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === 'k') {
                     ev.preventDefault();
-                    var input = document.querySelector('.mm-search input');
-                    if (input) input.focus();
+                    setNavOpen(true);
+                    window.setTimeout(function () {
+                        var input = document.querySelector('.mm-sidebar .mm-search input');
+                        if (input) input.focus();
+                    }, 40);
                 }
             }
             window.addEventListener('keydown', onKey);
@@ -196,6 +418,19 @@
             setData(res);
         }).catch(function (err) { setError(err.message); });
         }, []);
+
+        useEffect(function () {
+            var here = adminLocation(window.location.href);
+            if (here.file !== 'post.php' || !here.post || (route && route.post_type)) return;
+            var alive = true;
+            Api.get('posts/' + here.post).then(function (res) {
+                if (!alive || !res || !res.type) return;
+                setRoute(function (prev) {
+                    return Object.assign({}, prev, { post_type: res.type, id: parseInt(here.post, 10) });
+                });
+            }).catch(function () {});
+            return function () { alive = false; };
+        }, [route && route.screen, route && route.id, route && route.post_type]);
 
         useEffect(function () {
             if (!search) { setHits([]); return; }
@@ -220,33 +455,52 @@
         return html`
             <div className=${'mm-app' + (navOpen ? ' nav-open' : '')}>
                 ${navOpen ? html`<div className="mm-overlay" onClick=${function () { setNavOpen(false); }}></div>` : null}
-                <aside className="mm-sidebar">
+                <aside className="mm-sidebar" aria-hidden=${navOpen ? 'false' : 'true'}>
                     <div className="mm-brand">
                         <div className="mm-brand-mark">م</div>
                         <div>
                             <div>${data.site && data.site.name ? data.site.name : 'مگامین'}</div>
                             <div className="mm-hint">مگامین ${((data.update && data.update.current) || boot.version || '')}</div>
                         </div>
+                        <button type="button" className="mm-icon-btn mm-nav-close" aria-label="بستن منو" onClick=${function () { setNavOpen(false); }}><${UI.Icon} name="fa-xmark" /></button>
+                    </div>
+                    <div className="mm-search">
+                        <input value=${search} placeholder="جستجوی منو…" onInput=${function (e) { setSearch(e.target.value); }} />
+                        ${hits.length ? html`
+                            <div className="mm-search-pop">
+                                ${hits.map(function (hit, idx) {
+                                    return html`<button key=${idx} onClick=${function () { go(Api.sameOrigin(hit.url), hit.route); }}>${hit.title}</button>`;
+                                })}
+                            </div>
+                        ` : null}
                     </div>
                     <div className="mm-nav-label">منو</div>
                     ${menu.map(function (item) {
-                        var active = routeMatches(route, item.route);
-                        var opened = openGroups[item.id] || active;
+                        var children = item.children || [];
+                        var parentMatch = menuTextMatch(item.title, search);
+                        var visibleChildren = children.filter(function (child) {
+                            return !search || parentMatch || menuTextMatch(child.title, search);
+                        });
+                        if (search && !parentMatch && !visibleChildren.length) return null;
+                        var active = itemIsCurrent(item, route);
+                        var opened = search ? true : (openGroups[item.id] != null ? openGroups[item.id] : active);
+                        var rtl = document.documentElement.getAttribute('dir') === 'rtl';
                         return html`
                             <div className="mm-nav-group" key=${item.id}>
                                 <button className=${'mm-nav-btn' + (active ? ' is-active' : '')} onClick=${function () {
-                                    if (item.children && item.children.length) {
+                                    if (children.length) {
                                         setOpenGroups(Object.assign({}, openGroups, (function () { var n = {}; n[item.id] = !opened; return n; })()));
+                                        return;
                                     }
                                     go(Api.sameOrigin(item.url), item.route);
                                 }}>
-                                    <span className="mm-nav-label-text"><${UI.Icon} name=${menuIcon(item.id)} />${item.title}</span>
-                                    ${item.children && item.children.length ? html`<${UI.Icon} name=${opened ? 'fa-chevron-down' : 'fa-chevron-left'} />` : null}
+                                    <span className="mm-nav-label-text"><${UI.Icon} name=${menuIcon(item)} />${item.title}</span>
+                                    ${children.length ? html`<${UI.Icon} name=${opened ? 'fa-chevron-down' : (rtl ? 'fa-chevron-left' : 'fa-chevron-right')} />` : null}
                                 </button>
-                                ${opened && item.children && item.children.length ? html`
+                                ${opened && visibleChildren.length ? html`
                                     <div className="mm-sub">
-                                        ${item.children.map(function (child) {
-                                            return html`<button className=${'mm-sub-btn' + (routeMatches(route, child.route) ? ' is-active' : '')} key=${child.id} onClick=${function () { go(Api.sameOrigin(child.url), child.route); }}>${child.title}</button>`;
+                                        ${visibleChildren.map(function (child) {
+                                            return html`<button className=${'mm-sub-btn' + (childIsCurrent(child, route) ? ' is-active' : '')} key=${child.id} onClick=${function () { go(Api.sameOrigin(child.url), child.route); }}>${child.title}</button>`;
                                         })}
                                     </div>
                                 ` : null}
@@ -256,17 +510,15 @@
                 </aside>
                 <div className="mm-main">
                     <header className="mm-header">
-                        <button className="mm-icon-btn" onClick=${function () { setNavOpen(!navOpen); }}><${UI.Icon} name="fa-bars" /></button>
-                        <div className="mm-search">
-                            <input value=${search} placeholder="جستجوی منو و نوشته…  Ctrl+K" onInput=${function (e) { setSearch(e.target.value); }} />
-                            ${hits.length ? html`
-                                <div className="mm-search-pop">
-                                    ${hits.map(function (hit, idx) {
-                                        return html`<button key=${idx} onClick=${function () { go(Api.sameOrigin(hit.url), hit.route); }}>${hit.title}</button>`;
-                                    })}
-                                </div>
-                            ` : null}
-                        </div>
+                        <button className="mm-icon-btn" aria-label="منو" aria-expanded=${navOpen ? 'true' : 'false'} onClick=${function () {
+                            setNavOpen(!navOpen);
+                            if (!navOpen) {
+                                window.setTimeout(function () {
+                                    var input = document.querySelector('.mm-sidebar .mm-search input');
+                                    if (input) input.focus();
+                                }, 40);
+                            }
+                        }}><${UI.Icon} name="fa-bars" /></button>
                         <div className="mm-header-actions">
                             <button className="mm-btn" onClick=${function () { go(adminUrl('update-core.php'), { screen: 'updates' }); }}>
                                 <${UI.Icon} name="fa-arrows-rotate" /> بروزرسانی
@@ -351,7 +603,7 @@
                         <${SimpleTable}
                             rows=${data.posts || []}
                             cols=${[{ key: 'title', label: 'عنوان' }, { key: 'status', label: 'وضعیت' }, { key: 'date', label: 'تاریخ' }]}
-                            onRow=${function (row) { props.go(Api.sameOrigin(row.edit), { screen: 'editor', id: row.id }); }}
+                            onRow=${function (row) { props.go(Api.sameOrigin(row.edit), { screen: row.type === 'post' || row.type === 'page' ? 'editor' : 'classic', id: row.id, post_type: row.type, url: row.edit }); }}
                         />
                     </div>
                     <div className="mm-card">
@@ -424,7 +676,7 @@
                         <${SimpleTable}
                             rows=${items}
                             cols=${[{ key: 'title', label: 'عنوان' }, { key: 'author', label: 'نویسنده' }, { key: 'status', label: 'وضعیت' }, { key: 'date', label: 'تاریخ' }]}
-                            onRow=${function (row) { props.go(Api.sameOrigin(row.edit), { screen: 'editor', id: row.id }); }}
+                            onRow=${function (row) { props.go(Api.sameOrigin(row.edit), { screen: row.type === 'post' || row.type === 'page' ? 'editor' : 'classic', id: row.id, post_type: row.type, url: row.edit }); }}
                         />
                         <div className="mm-toolbar" style=${{ marginTop: '12px' }}>
                             <button className="mm-btn" disabled=${page <= 1} onClick=${function () { setPage(page - 1); }}>قبلی</button>
@@ -535,7 +787,7 @@
             var req = id ? Api.post('posts/' + id, payload) : Api.post('posts', payload);
             req.then(function (res) {
                 props.notify('ذخیره شد');
-                if (!id) props.go(Api.sameOrigin(res.edit), { screen: 'editor', id: res.id });
+                if (!id) props.go(Api.sameOrigin(res.edit), { screen: 'editor', id: res.id, post_type: res.type || type });
             }).catch(function (e) { setErr(e.message); });
         }
 

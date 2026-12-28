@@ -1045,10 +1045,11 @@ class MegaMain_Rest
         if ($q !== '' && current_user_can('edit_posts')) {
             $posts = get_posts(array('s' => $q, 'numberposts' => 8, 'post_status' => 'any'));
             foreach ($posts as $post) {
+                $edit = get_edit_post_link($post->ID, 'raw');
                 $hits[] = array(
                     'title' => $post->post_title,
-                    'url' => get_edit_post_link($post->ID, 'raw'),
-                    'route' => array('screen' => 'editor', 'id' => (int) $post->ID),
+                    'url' => $edit,
+                    'route' => MegaMain_Menu::route_for_url($edit),
                 );
             }
         }

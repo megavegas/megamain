@@ -540,11 +540,6 @@
                             </button>
                             <a className="mm-btn" href=${Api.sameOrigin(boot.homeUrl)} target="_blank" rel="noreferrer">مشاهده سایت</a>
                             <button className="mm-icon-btn" onClick=${function () { setDark(!dark); }}><${UI.Icon} name=${dark ? 'fa-sun' : 'fa-moon'} /></button>
-                            <button className="mm-btn" onClick=${function () {
-                                var url = new URL(window.location.href);
-                                url.searchParams.set('megamain', 'off');
-                                window.location.href = url.toString();
-                            }}><${UI.Icon} name="fa-rotate-left" /> نمای کلاسیک</button>
                             <div className="mm-user">
                                 <img src=${data.user.avatar} alt="" />
                                 <button className="mm-btn" onClick=${function () { go(adminUrl('profile.php'), { screen: 'profile' }); }}>${data.user.name}</button>
@@ -1219,7 +1214,6 @@
                 </div>
                 <div className="mm-card mm-form">
                     <label><input type="checkbox" checked=${form.takeover === '1' || form.takeover === 1 || form.takeover === true} onChange=${function (e) { set('takeover', e.target.checked ? '1' : '0'); }} /> پوسته React فعال باشد</label>
-                    <label><input type="checkbox" checked=${form.classic_fallback === '1' || form.classic_fallback === 1 || form.classic_fallback === true} onChange=${function (e) { set('classic_fallback', e.target.checked ? '1' : '0'); }} /> نمای کلاسیک در دسترس باشد</label>
                     <label><input type="checkbox" checked=${form.auto_update === '1' || form.auto_update === 1 || form.auto_update === true} onChange=${function (e) { set('auto_update', e.target.checked ? '1' : '0'); }} /> بروزرسانی خودکار از گیت</label>
                     <div>
                         <div className="mm-hint" style=${{ marginBottom: '8px' }}>ماژول‌های فعال</div>

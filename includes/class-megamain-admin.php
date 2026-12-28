@@ -49,7 +49,7 @@ class MegaMain_Admin
 
     public function render_settings_fallback()
     {
-        echo '<div class="wrap"><h1>مگامین</h1><p>پوسته React پیشخوان فعال است. اگر صفحه‌ای درست باز نشد، از نوار بالا نمای کلاسیک را روشن کنید.</p></div>';
+        echo '<div class="wrap"><h1>مگامین</h1><p>پوسته React پیشخوان فعال است.</p></div>';
     }
 
     public function deny_classic_for_non_admin()

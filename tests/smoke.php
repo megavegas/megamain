@@ -48,6 +48,7 @@ megamain_assert(is_readable($root . '/modules/companions/module.php'), 'companio
 megamain_assert(strpos($app, 'محتوا') !== false && strpos($app, 'سئو') !== false && strpos($app, 'نمایش') !== false, 'editor tabs');
 megamain_assert(strpos($app, 'TinyBox') !== false, 'tinymce editor ui');
 megamain_assert(strpos($app, 'mm-sidebar .mm-search input') !== false && strpos($app, 'itemIsCurrent') !== false, 'offcanvas menu search');
+megamain_assert(strpos($app, 'نمای کلاسیک') === false, 'classic view button removed');
 $menuPhp = file_get_contents($root . '/includes/class-megamain-menu.php');
 megamain_assert(strpos($menuPhp, 'html_entity_decode') !== false && strpos($menuPhp, 'clean_title') !== false, 'menu urls and titles');
 $updater = file_get_contents($root . '/core/class-megamain-updater.php');

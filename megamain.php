@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       مگامین
+ * Plugin Name:       MegaMain
  * Plugin URI:        https://github.com/megavegas/megamain
- * Description:       پیشخوان وردپرس را به پوسته TailAdmin نسخه React تبدیل می‌کند و همه کارها را با REST API انجام می‌دهد.
- * Version:           1.6.0
+ * Description:       Turns the WordPress admin into a React TailAdmin shell and runs admin work through the REST API.
+ * Version:           1.7.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            megavegas
@@ -21,13 +21,14 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('MEGAMAIN_VERSION', '1.6.0');
+define('MEGAMAIN_VERSION', '1.7.0');
 define('MEGAMAIN_FILE', __FILE__);
 define('MEGAMAIN_DIR', plugin_dir_path(__FILE__));
 define('MEGAMAIN_URL', plugin_dir_url(__FILE__));
 define('MEGAMAIN_OPTION', 'megamain_settings');
 
 require_once MEGAMAIN_DIR . 'includes/class-megamain-jalali.php';
+require_once MEGAMAIN_DIR . 'includes/class-megamain-i18n.php';
 require_once MEGAMAIN_DIR . 'includes/class-megamain-look.php';
 require_once MEGAMAIN_DIR . 'includes/class-megamain-builders.php';
 require_once MEGAMAIN_DIR . 'includes/class-megamain-menu.php';

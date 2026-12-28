@@ -6,12 +6,41 @@
         return;
     }
 
-    var MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+    function t(key, fallback) {
+        var dict = shell.i18n || {};
+        return dict[key] || fallback;
+    }
+
+    function lang() {
+        if (shell.lang) return shell.lang;
+        var prefix = String(document.documentElement.getAttribute('lang') || '').toLowerCase().slice(0, 2);
+        return ['fa', 'ar', 'en', 'fr', 'ru', 'hi', 'ur'].indexOf(prefix) !== -1 ? prefix : 'en';
+    }
+
+    function monthName(month) {
+        var fallback = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+        return t('month.' + month, fallback[month - 1] || '');
+    }
 
     function faDigits(value) {
         return String(value == null ? '' : value).replace(/\d/g, function (d) {
             return '۰۱۲۳۴۵۶۷۸۹'[d];
         });
+    }
+
+    function displayDigits(value) {
+        var raw = String(value == null ? '' : value);
+        if (lang() === 'fa') return faDigits(raw);
+        if (lang() === 'ar' || lang() === 'ur') {
+            return raw.replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; });
+        }
+        return raw;
+    }
+
+    function rtl() {
+        var dir = document.documentElement.getAttribute('dir');
+        if (dir === 'rtl' || dir === 'ltr') return dir === 'rtl';
+        return lang() === 'fa' || lang() === 'ar' || lang() === 'ur';
     }
 
     function latinDigits(value) {
@@ -100,14 +129,16 @@
 
     function renderCalendar(pop, year, month, selected, onPick, onNav) {
         var days = jalaliMonthDays(year, month);
+        var prevIcon = rtl() ? 'fa-chevron-right' : 'fa-chevron-left';
+        var nextIcon = rtl() ? 'fa-chevron-left' : 'fa-chevron-right';
         var html = '<div class="mm-dp-nav">'
-            + '<button type="button" data-nav="-1" aria-label="ماه قبل"><i class="fa-light fa-chevron-right"></i></button>'
-            + '<strong>' + MONTHS[month - 1] + ' ' + faDigits(year) + '</strong>'
-            + '<button type="button" data-nav="1" aria-label="ماه بعد"><i class="fa-light fa-chevron-left"></i></button>'
+            + '<button type="button" data-nav="-1" aria-label="' + t('date.prev', 'Previous month') + '"><i class="fa-light ' + prevIcon + '"></i></button>'
+            + '<strong>' + monthName(month) + ' ' + displayDigits(year) + '</strong>'
+            + '<button type="button" data-nav="1" aria-label="' + t('date.next', 'Next month') + '"><i class="fa-light ' + nextIcon + '"></i></button>'
             + '</div><div class="mm-dp-grid">';
         var i;
         for (i = 1; i <= days; i++) {
-            html += '<button type="button" data-day="' + i + '"' + (selected === i ? ' class="is-active"' : '') + '>' + faDigits(i) + '</button>';
+            html += '<button type="button" data-day="' + i + '"' + (selected === i ? ' class="is-active"' : '') + '>' + displayDigits(i) + '</button>';
         }
         html += '</div>';
         pop.innerHTML = html;
@@ -137,7 +168,7 @@
                 state.month = today[1];
                 state.day = today[2];
             }
-            btn.textContent = current ? faDigits(current) : 'انتخاب تاریخ';
+            btn.textContent = current ? displayDigits(current) : t('ui.pick_date', 'Pick a date');
         }
 
         function paint() {
@@ -176,7 +207,7 @@
     function makeWrap() {
         var wrap = document.createElement('div');
         wrap.className = 'mm-dp mm-classic-dp';
-        wrap.innerHTML = '<button type="button" class="mm-dp-btn"><i class="fa-light fa-calendar" aria-hidden="true"></i><span>انتخاب تاریخ</span></button><div class="mm-dp-pop"></div>';
+        wrap.innerHTML = '<button type="button" class="mm-dp-btn"><i class="fa-light fa-calendar" aria-hidden="true"></i><span>' + t('ui.pick_date', 'Pick a date') + '</span></button><div class="mm-dp-pop"></div>';
         return wrap;
     }
 

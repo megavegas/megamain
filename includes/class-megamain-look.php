@@ -100,6 +100,7 @@ class MegaMain_Look
         );
         $out = array();
         foreach ($items as $item) {
+            $item['label'] = MegaMain_I18n::t('preset.' . $item['id']);
             $item['colors'] = self::preset_colors($item);
             $out[] = $item;
         }

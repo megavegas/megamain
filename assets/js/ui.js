@@ -8,6 +8,27 @@
     var useState = React.useState;
     var useRef = React.useRef;
 
+    function t(key, vars) {
+        var dict = (window.MegaMainBoot && window.MegaMainBoot.i18n) || {};
+        var text = dict[key] || key;
+        if (vars) {
+            Object.keys(vars).forEach(function (name) {
+                text = String(text).split('{' + name + '}').join(String(vars[name]));
+            });
+        }
+        return text;
+    }
+
+    function displayDigits(value) {
+        var lang = (window.MegaMainBoot && window.MegaMainBoot.lang) || '';
+        var raw = String(value == null ? '' : value);
+        if (lang === 'fa') return faDigits(raw);
+        if (lang === 'ar' || lang === 'ur') {
+            return raw.replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; });
+        }
+        return raw;
+    }
+
     function normalize(text) {
         return String(text || '')
             .replace(/ي/g, 'ی')
@@ -18,7 +39,7 @@
     function SearchSelect(props) {
         var options = props.options || [];
         var value = props.value;
-        var placeholder = props.placeholder || 'جستجو و انتخاب…';
+        var placeholder = props.placeholder || t('ui.search_select');
         var _a = useState(false), open = _a[0], setOpen = _a[1];
         var _b = useState(''), q = _b[0], setQ = _b[1];
         var selected = options.filter(function (opt) { return String(opt.value) === String(value); })[0];
@@ -54,7 +75,7 @@
                                 setOpen(false);
                                 setQ('');
                             }}>${opt.label}</button>`;
-                        }) : html`<div className="mm-empty" style=${{ padding: '8px 10px' }}>موردی پیدا نشد</div>`}
+                        }) : html`<div className="mm-empty" style=${{ padding: '8px 10px' }}>${t('ui.no_match')}</div>`}
                     </div>
                 ` : null}
             </div>
@@ -163,7 +184,8 @@
         var _a = useState(false), open = _a[0], setOpen = _a[1];
         var _b = useState(parsed ? parseInt(parsed[1], 10) : parseInt(today[0], 10)), year = _b[0], setYear = _b[1];
         var _c = useState(parsed ? parseInt(parsed[2], 10) : parseInt(today[1], 10)), month = _c[0], setMonth = _c[1];
-        var months = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+        var months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return t('month.' + n); });
+        var rtl = document.documentElement.getAttribute('dir') === 'rtl';
         var daysInMonth = jalaliMonthDays(year, month);
         var cells = [];
         var i;
@@ -179,19 +201,19 @@
             <div className="mm-dp">
                 <button type="button" className="mm-input mm-dp-btn" onClick=${function () { setOpen(!open); }}>
                     <i className="fa-light fa-calendar" aria-hidden="true"></i>
-                    <span>${value ? faDigits(value) : 'انتخاب تاریخ'}</span>
+                    <span>${value ? displayDigits(value) : t('ui.pick_date')}</span>
                 </button>
                 ${open ? html`
                     <div className="mm-dp-pop">
                         <div className="mm-dp-nav">
-                            <button type="button" className="mm-icon-btn" onClick=${function () { setMonth(month === 1 ? 12 : month - 1); if (month === 1) setYear(year - 1); }}><i className="fa-light fa-chevron-right"></i></button>
-                            <strong>${months[month - 1]} ${faDigits(year)}</strong>
-                            <button type="button" className="mm-icon-btn" onClick=${function () { setMonth(month === 12 ? 1 : month + 1); if (month === 12) setYear(year + 1); }}><i className="fa-light fa-chevron-left"></i></button>
+                            <button type="button" className="mm-icon-btn" onClick=${function () { setMonth(month === 1 ? 12 : month - 1); if (month === 1) setYear(year - 1); }}><i className=${'fa-light ' + (rtl ? 'fa-chevron-right' : 'fa-chevron-left')}></i></button>
+                            <strong>${months[month - 1]} ${displayDigits(year)}</strong>
+                            <button type="button" className="mm-icon-btn" onClick=${function () { setMonth(month === 12 ? 1 : month + 1); if (month === 12) setYear(year + 1); }}><i className=${'fa-light ' + (rtl ? 'fa-chevron-left' : 'fa-chevron-right')}></i></button>
                         </div>
                         <div className="mm-dp-grid">
                             ${cells.map(function (day) {
                                 var selected = parsed && parseInt(parsed[3], 10) === day && parseInt(parsed[2], 10) === month && parseInt(parsed[1], 10) === year;
-                                return html`<button type="button" className=${selected ? 'is-active' : ''} key=${day} onClick=${function () { pick(day); }}>${faDigits(day)}</button>`;
+                                return html`<button type="button" className=${selected ? 'is-active' : ''} key=${day} onClick=${function () { pick(day); }}>${displayDigits(day)}</button>`;
                             })}
                         </div>
                     </div>
@@ -331,7 +353,7 @@
                             <input className="mm-input" value=${value} onInput=${function (e) { emit(e.target.value); }} />
                             ${window.EyeDropper ? html`<button type="button" className="mm-btn" onClick=${function () {
                                 new window.EyeDropper().open().then(function (res) { emit(res.sRGBHex); }).catch(function () {});
-                            }}>نمونه‌بردار</button>` : null}
+                            }}>${t('ui.eyedropper')}</button>` : null}
                         </div>
                         <div className="mm-cp-samples">
                             ${SAMPLE_COLORS.map(function (color) {
@@ -358,6 +380,8 @@
         Icon: Icon,
         faDigits: faDigits,
         latinDigits: latinDigits,
-        normalize: normalize
+        normalize: normalize,
+        t: t,
+        displayDigits: displayDigits
     };
 })(window);

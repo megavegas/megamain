@@ -41,7 +41,7 @@ class MegaMain_Rest
             return $result;
         }
         if (get_transient('megamain_updating')) {
-            return new WP_Error('megamain_updating', 'مگامین در حال بروزرسانی است. چند لحظه دیگر دوباره تلاش کنید.', array('status' => 503));
+            return new WP_Error('megamain_updating', MegaMain_I18n::t('rest.updating'), array('status' => 503));
         }
         return $result;
     }
@@ -117,7 +117,8 @@ class MegaMain_Rest
                 'admin' => admin_url(),
                 'locale' => determine_locale(),
                 'rtl' => MegaMain_Plugin::is_rtl_shell(),
-                'fa' => MegaMain_Plugin::locale_is_fa(),
+                'fa' => MegaMain_I18n::lang() === 'fa',
+                'lang' => MegaMain_I18n::lang(),
             ),
             'caps' => array(
                 'posts' => current_user_can('edit_posts'),
@@ -159,12 +160,12 @@ class MegaMain_Rest
 
         return rest_ensure_response(array(
             'cards' => array(
-                array('id' => 'posts', 'label' => 'نوشته‌ها', 'value' => isset($counts->publish) ? (int) $counts->publish : 0, 'hint' => 'منتشرشده'),
-                array('id' => 'pages', 'label' => 'برگه‌ها', 'value' => isset($pages->publish) ? (int) $pages->publish : 0, 'hint' => 'منتشرشده'),
-                array('id' => 'comments', 'label' => 'دیدگاه‌ها', 'value' => isset($comments->approved) ? (int) $comments->approved : 0, 'hint' => 'تأییدشده'),
-                array('id' => 'users', 'label' => 'کاربران', 'value' => isset($users['total_users']) ? (int) $users['total_users'] : 0, 'hint' => 'همه نقش‌ها'),
-                array('id' => 'media', 'label' => 'رسانه', 'value' => isset($media->inherit) ? (int) $media->inherit : 0, 'hint' => 'فایل'),
-                array('id' => 'pending', 'label' => 'در انتظار', 'value' => isset($comments->moderated) ? (int) $comments->moderated : 0, 'hint' => 'دیدگاه'),
+                array('id' => 'posts', 'label' => MegaMain_I18n::t('dash.posts'), 'value' => isset($counts->publish) ? (int) $counts->publish : 0, 'hint' => MegaMain_I18n::t('dash.published')),
+                array('id' => 'pages', 'label' => MegaMain_I18n::t('dash.pages'), 'value' => isset($pages->publish) ? (int) $pages->publish : 0, 'hint' => MegaMain_I18n::t('dash.published')),
+                array('id' => 'comments', 'label' => MegaMain_I18n::t('dash.comments'), 'value' => isset($comments->approved) ? (int) $comments->approved : 0, 'hint' => MegaMain_I18n::t('dash.approved')),
+                array('id' => 'users', 'label' => MegaMain_I18n::t('dash.users'), 'value' => isset($users['total_users']) ? (int) $users['total_users'] : 0, 'hint' => MegaMain_I18n::t('dash.all_roles')),
+                array('id' => 'media', 'label' => MegaMain_I18n::t('dash.media'), 'value' => isset($media->inherit) ? (int) $media->inherit : 0, 'hint' => MegaMain_I18n::t('dash.files')),
+                array('id' => 'pending', 'label' => MegaMain_I18n::t('dash.pending'), 'value' => isset($comments->moderated) ? (int) $comments->moderated : 0, 'hint' => MegaMain_I18n::t('dash.comment')),
             ),
             'posts' => array_map(array($this, 'post_payload'), $recent_posts),
             'comments' => array_map(array($this, 'comment_payload'), $recent_comments),
@@ -175,10 +176,10 @@ class MegaMain_Rest
     {
         $type = sanitize_key($request->get_param('type') ? $request->get_param('type') : 'post');
         if ($type === 'page' && !current_user_can('edit_pages')) {
-            return new WP_Error('forbidden', 'دسترسی برگه ندارید.', array('status' => 403));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_pages'), array('status' => 403));
         }
         if ($type !== 'page' && !current_user_can('edit_posts')) {
-            return new WP_Error('forbidden', 'دسترسی نوشته ندارید.', array('status' => 403));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_posts'), array('status' => 403));
         }
 
         $page = max(1, (int) $request->get_param('page'));
@@ -208,10 +209,10 @@ class MegaMain_Rest
     {
         $post = get_post((int) $request['id']);
         if (!$post) {
-            return new WP_Error('not_found', 'محتوا پیدا نشد.', array('status' => 404));
+            return new WP_Error('not_found', MegaMain_I18n::t('rest.not_found'), array('status' => 404));
         }
         if (!current_user_can('edit_post', $post->ID)) {
-            return new WP_Error('forbidden', 'اجازه ویرایش ندارید.', array('status' => 403));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_edit'), array('status' => 403));
         }
         $payload = $this->post_payload($post);
         $payload['content'] = $post->post_content;
@@ -242,12 +243,12 @@ class MegaMain_Rest
 
         if ($id) {
             if (!current_user_can('edit_post', $id)) {
-                return new WP_Error('forbidden', 'اجازه ویرایش ندارید.', array('status' => 403));
+                return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_edit'), array('status' => 403));
             }
         } else {
             $cap = ($type === 'page') ? 'edit_pages' : 'edit_posts';
             if (!current_user_can($cap)) {
-                return new WP_Error('forbidden', 'اجازه ایجاد ندارید.', array('status' => 403));
+                return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_create'), array('status' => 403));
             }
         }
 
@@ -312,11 +313,11 @@ class MegaMain_Rest
     {
         $id = (int) $request['id'];
         if (!current_user_can('delete_post', $id)) {
-            return new WP_Error('forbidden', 'اجازه حذف ندارید.', array('status' => 403));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_delete'), array('status' => 403));
         }
         $ok = wp_trash_post($id);
         if (!$ok) {
-            return new WP_Error('delete_failed', 'حذف انجام نشد.', array('status' => 500));
+            return new WP_Error('delete_failed', MegaMain_I18n::t('rest.delete_failed'), array('status' => 500));
         }
         return rest_ensure_response(array('deleted' => true, 'id' => $id));
     }
@@ -348,7 +349,7 @@ class MegaMain_Rest
     public function upload_media(WP_REST_Request $request)
     {
         if (empty($_FILES['file'])) {
-            return new WP_Error('no_file', 'فایلی ارسال نشده است.', array('status' => 400));
+            return new WP_Error('no_file', MegaMain_I18n::t('rest.no_file'), array('status' => 400));
         }
         require_once ABSPATH . 'wp-admin/includes/file.php';
         require_once ABSPATH . 'wp-admin/includes/image.php';
@@ -364,11 +365,11 @@ class MegaMain_Rest
     {
         $id = (int) $request['id'];
         if (!current_user_can('delete_post', $id)) {
-            return new WP_Error('forbidden', 'اجازه حذف ندارید.', array('status' => 403));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_delete'), array('status' => 403));
         }
         $ok = wp_delete_attachment($id, true);
         if (!$ok) {
-            return new WP_Error('delete_failed', 'حذف فایل انجام نشد.', array('status' => 500));
+            return new WP_Error('delete_failed', MegaMain_I18n::t('rest.file_delete_failed'), array('status' => 500));
         }
         return rest_ensure_response(array('deleted' => true, 'id' => $id));
     }
@@ -402,7 +403,7 @@ class MegaMain_Rest
         $id = (int) $request['id'];
         $comment = get_comment($id);
         if (!$comment) {
-            return new WP_Error('not_found', 'دیدگاه پیدا نشد.', array('status' => 404));
+            return new WP_Error('not_found', MegaMain_I18n::t('rest.comment_missing'), array('status' => 404));
         }
         $action = sanitize_key((string) $request->get_param('action'));
         if ($action === 'approve') {
@@ -416,7 +417,7 @@ class MegaMain_Rest
         } elseif ($action === 'delete') {
             wp_delete_comment($id, true);
         } else {
-            return new WP_Error('bad_action', 'کار دیدگاه نامعتبر است.', array('status' => 400));
+            return new WP_Error('bad_action', MegaMain_I18n::t('rest.bad_comment'), array('status' => 400));
         }
         $fresh = get_comment($id);
         return rest_ensure_response($fresh ? $this->comment_payload($fresh) : array('deleted' => true, 'id' => $id));
@@ -455,11 +456,11 @@ class MegaMain_Rest
     {
         $id = (int) $request['id'];
         if ($id !== get_current_user_id() && !current_user_can('edit_user', $id)) {
-            return new WP_Error('forbidden', 'اجازه دیدن این کاربر را ندارید.', array('status' => 403));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_user_view'), array('status' => 403));
         }
         $user = get_userdata($id);
         if (!$user) {
-            return new WP_Error('not_found', 'کاربر پیدا نشد.', array('status' => 404));
+            return new WP_Error('not_found', MegaMain_I18n::t('rest.user_missing'), array('status' => 404));
         }
         return rest_ensure_response($this->user_payload($user, true));
     }
@@ -475,7 +476,7 @@ class MegaMain_Rest
 
         if ($id) {
             if ($id !== get_current_user_id() && !current_user_can('edit_user', $id)) {
-                return new WP_Error('forbidden', 'اجازه ویرایش این کاربر را ندارید.', array('status' => 403));
+                return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_user_edit'), array('status' => 403));
             }
             $data = array(
                 'ID' => $id,
@@ -497,10 +498,10 @@ class MegaMain_Rest
         }
 
         if (!current_user_can('create_users')) {
-            return new WP_Error('forbidden', 'اجازه ساخت کاربر ندارید.', array('status' => 403));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_user_create'), array('status' => 403));
         }
         if ($login === '' || $email === '' || $pass === '') {
-            return new WP_Error('missing', 'نام کاربری، ایمیل و رمز لازم است.', array('status' => 400));
+            return new WP_Error('missing', MegaMain_I18n::t('rest.user_required'), array('status' => 400));
         }
         $new_id = wp_insert_user(array(
             'user_login' => $login,
@@ -519,15 +520,15 @@ class MegaMain_Rest
     {
         $id = (int) $request['id'];
         if ($id === get_current_user_id()) {
-            return new WP_Error('forbidden', 'نمی‌توانید حساب خودتان را حذف کنید.', array('status' => 400));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_self_delete'), array('status' => 400));
         }
         if (!current_user_can('delete_user', $id)) {
-            return new WP_Error('forbidden', 'اجازه حذف ندارید.', array('status' => 403));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_delete'), array('status' => 403));
         }
         require_once ABSPATH . 'wp-admin/includes/user.php';
         $ok = wp_delete_user($id);
         if (!$ok) {
-            return new WP_Error('delete_failed', 'حذف کاربر انجام نشد.', array('status' => 500));
+            return new WP_Error('delete_failed', MegaMain_I18n::t('rest.user_delete_failed'), array('status' => 500));
         }
         return rest_ensure_response(array('deleted' => true, 'id' => $id));
     }
@@ -591,7 +592,7 @@ class MegaMain_Rest
         $file = plugin_basename(sanitize_text_field((string) $request->get_param('file')));
         $active = (bool) $request->get_param('active');
         if ($file === '' || !file_exists(WP_PLUGIN_DIR . '/' . $file)) {
-            return new WP_Error('not_found', 'افزونه پیدا نشد.', array('status' => 404));
+            return new WP_Error('not_found', MegaMain_I18n::t('rest.plugin_missing'), array('status' => 404));
         }
         if ($active) {
             $result = activate_plugin($file);
@@ -600,7 +601,7 @@ class MegaMain_Rest
             }
         } else {
             if ($file === plugin_basename(MEGAMAIN_FILE)) {
-                return new WP_Error('self', 'از این صفحه نمی‌توان مگامین را خاموش کرد.', array('status' => 400));
+                return new WP_Error('self', MegaMain_I18n::t('rest.self_plugin'), array('status' => 400));
             }
             deactivate_plugins($file);
         }
@@ -635,7 +636,7 @@ class MegaMain_Rest
         $stylesheet = sanitize_text_field((string) $request->get_param('stylesheet'));
         $theme = wp_get_theme($stylesheet);
         if (!$theme->exists()) {
-            return new WP_Error('not_found', 'پوسته پیدا نشد.', array('status' => 404));
+            return new WP_Error('not_found', MegaMain_I18n::t('rest.theme_missing'), array('status' => 404));
         }
         switch_theme($stylesheet);
         return rest_ensure_response(array('stylesheet' => get_stylesheet()));
@@ -808,7 +809,7 @@ class MegaMain_Rest
         if (is_object($core_updates) && !empty($core_updates->updates[0]) && isset($core_updates->updates[0]->response) && $core_updates->updates[0]->response === 'upgrade') {
             $core[] = array(
                 'id' => 'core',
-                'name' => 'وردپرس',
+                'name' => MegaMain_I18n::t('updates.wordpress'),
                 'current' => get_bloginfo('version'),
                 'new' => (string) $core_updates->updates[0]->current,
                 'type' => 'core',
@@ -849,7 +850,7 @@ class MegaMain_Rest
         if ($type === 'megamain') {
             $ok = MegaMain_Updater::run_upgrade();
             if (!$ok) {
-                return new WP_Error('update_failed', 'بروزرسانی مگامین انجام نشد.', array('status' => 500));
+                return new WP_Error('update_failed', MegaMain_I18n::t('rest.plugin_update_failed'), array('status' => 500));
             }
             return rest_ensure_response(array('updated' => true, 'version' => MegaMain_Updater::current_version()));
         }
@@ -858,7 +859,7 @@ class MegaMain_Rest
             $upgrader = new Plugin_Upgrader(new Automatic_Upgrader_Skin());
             $result = $upgrader->upgrade($file);
             if (is_wp_error($result) || !$result) {
-                return new WP_Error('update_failed', 'بروزرسانی افزونه انجام نشد.', array('status' => 500));
+                return new WP_Error('update_failed', MegaMain_I18n::t('rest.ext_update_failed'), array('status' => 500));
             }
             return rest_ensure_response(array('updated' => true, 'id' => $file));
         }
@@ -866,23 +867,23 @@ class MegaMain_Rest
             $upgrader = new Theme_Upgrader(new Automatic_Upgrader_Skin());
             $result = $upgrader->upgrade($id);
             if (is_wp_error($result) || !$result) {
-                return new WP_Error('update_failed', 'بروزرسانی پوسته انجام نشد.', array('status' => 500));
+                return new WP_Error('update_failed', MegaMain_I18n::t('rest.theme_update_failed'), array('status' => 500));
             }
             return rest_ensure_response(array('updated' => true, 'id' => $id));
         }
         if ($type === 'core') {
             $core_updates = get_site_transient('update_core');
             if (!is_object($core_updates) || empty($core_updates->updates[0])) {
-                return new WP_Error('no_update', 'بروزرسانی وردپرس پیدا نشد.', array('status' => 404));
+                return new WP_Error('no_update', MegaMain_I18n::t('rest.core_missing'), array('status' => 404));
             }
             $upgrader = new Core_Upgrader(new Automatic_Upgrader_Skin());
             $result = $upgrader->upgrade($core_updates->updates[0]);
             if (is_wp_error($result) || !$result) {
-                return new WP_Error('update_failed', 'بروزرسانی وردپرس انجام نشد.', array('status' => 500));
+                return new WP_Error('update_failed', MegaMain_I18n::t('rest.core_update_failed'), array('status' => 500));
             }
             return rest_ensure_response(array('updated' => true, 'id' => 'core'));
         }
-        return new WP_Error('bad_type', 'نوع بروزرسانی نامعتبر است.', array('status' => 400));
+        return new WP_Error('bad_type', MegaMain_I18n::t('rest.bad_update'), array('status' => 400));
     }
 
     public function megamain_status()
@@ -902,7 +903,7 @@ class MegaMain_Rest
         }
         $ok = MegaMain_Updater::run_upgrade();
         if (!$ok) {
-            return new WP_Error('update_failed', 'بروزرسانی مگامین انجام نشد.', array('status' => 500));
+            return new WP_Error('update_failed', MegaMain_I18n::t('rest.plugin_update_failed'), array('status' => 500));
         }
         return rest_ensure_response(array('updated' => true, 'version' => MegaMain_Updater::status(true)));
     }
@@ -930,7 +931,7 @@ class MegaMain_Rest
 
     private function timezone_choices()
     {
-        $items = array(array('value' => '', 'label' => 'پیش‌فرض وردپرس'));
+        $items = array(array('value' => '', 'label' => MegaMain_I18n::t('settings.wp_default')));
         foreach (timezone_identifiers_list() as $zone) {
             $items[] = array('value' => $zone, 'label' => $zone);
         }
@@ -976,7 +977,7 @@ class MegaMain_Rest
 
     private function page_choices()
     {
-        $items = array(array('value' => '0', 'label' => 'انتخاب نشده'));
+        $items = array(array('value' => '0', 'label' => MegaMain_I18n::t('settings.none')));
         $pages = get_pages(array('sort_column' => 'post_title'));
         foreach ($pages as $page) {
             $items[] = array('value' => (string) $page->ID, 'label' => $page->post_title);
@@ -1025,7 +1026,7 @@ class MegaMain_Rest
             }
             $items[] = array(
                 'value' => sanitize_key($data['id']),
-                'label' => !empty($data['title']) ? $data['title'] : (!empty($data['name']) ? $data['name'] : $data['id']),
+                'label' => MegaMain_I18n::t('module.' . sanitize_key($data['id'])),
             );
         }
         return $items;
@@ -1035,7 +1036,7 @@ class MegaMain_Rest
     {
         $taxonomy = sanitize_key($request->get_param('taxonomy') ? $request->get_param('taxonomy') : 'category');
         if (!taxonomy_exists($taxonomy)) {
-            return new WP_Error('bad_tax', 'طبقه‌بندی نامعتبر است.', array('status' => 400));
+            return new WP_Error('bad_tax', MegaMain_I18n::t('rest.bad_tax'), array('status' => 400));
         }
         $terms = get_terms(array(
             'taxonomy' => $taxonomy,
@@ -1062,12 +1063,12 @@ class MegaMain_Rest
         $taxonomy = sanitize_key($request->get_param('taxonomy') ? $request->get_param('taxonomy') : 'category');
         $tax = get_taxonomy($taxonomy);
         if (!$tax || !current_user_can($tax->cap->manage_terms)) {
-            return new WP_Error('forbidden', 'اجازه مدیریت این طبقه‌بندی را ندارید.', array('status' => 403));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_tax'), array('status' => 403));
         }
         $name = sanitize_text_field((string) $request->get_param('name'));
         $id = (int) $request->get_param('id');
         if ($name === '') {
-            return new WP_Error('missing', 'نام لازم است.', array('status' => 400));
+            return new WP_Error('missing', MegaMain_I18n::t('rest.name_required'), array('status' => 400));
         }
         if ($id) {
             $result = wp_update_term($id, $taxonomy, array('name' => $name));
@@ -1092,11 +1093,11 @@ class MegaMain_Rest
         $taxonomy = sanitize_key($request->get_param('taxonomy') ? $request->get_param('taxonomy') : 'category');
         $tax = get_taxonomy($taxonomy);
         if (!$tax || !current_user_can($tax->cap->delete_terms)) {
-            return new WP_Error('forbidden', 'اجازه حذف ندارید.', array('status' => 403));
+            return new WP_Error('forbidden', MegaMain_I18n::t('rest.no_delete'), array('status' => 403));
         }
         $ok = wp_delete_term((int) $request['id'], $taxonomy);
         if (!$ok || is_wp_error($ok)) {
-            return new WP_Error('delete_failed', 'حذف انجام نشد.', array('status' => 500));
+            return new WP_Error('delete_failed', MegaMain_I18n::t('rest.delete_failed'), array('status' => 500));
         }
         return rest_ensure_response(array('deleted' => true));
     }
@@ -1177,7 +1178,7 @@ class MegaMain_Rest
         $author = get_userdata($post->post_author);
         return array(
             'id' => (int) $post->ID,
-            'title' => $post->post_title !== '' ? $post->post_title : '(بدون عنوان)',
+            'title' => $post->post_title !== '' ? $post->post_title : '',
             'status' => $post->post_status,
             'type' => $post->post_type,
             'author' => $author ? $author->display_name : '',

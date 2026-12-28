@@ -35,6 +35,7 @@ class MegaMain_Security
 
     public static function can_admin()
     {
+        MegaMain_I18n::use_admin_locale();
         if (!self::is_admin_user()) {
             return false;
         }
@@ -68,11 +69,12 @@ class MegaMain_Security
         if (!self::is_megamain_rest()) {
             return $result;
         }
+        MegaMain_I18n::use_admin_locale();
         if (!is_user_logged_in()) {
-            return new WP_Error('megamain_auth', 'برای این API باید وارد شوید.', array('status' => 401));
+            return new WP_Error('megamain_auth', MegaMain_I18n::t('rest.login'), array('status' => 401));
         }
         if (!self::is_admin_user()) {
-            return new WP_Error('megamain_forbidden', 'فقط مدیر به API پیشخوان دسترسی دارد.', array('status' => 403));
+            return new WP_Error('megamain_forbidden', MegaMain_I18n::t('rest.admin_only'), array('status' => 403));
         }
         return $result;
     }
@@ -82,18 +84,19 @@ class MegaMain_Security
         unset($server);
         $route = $request instanceof WP_REST_Request ? (string) $request->get_route() : '';
         if (strpos($route, '/megamain/v1') === 0) {
+            MegaMain_I18n::use_admin_locale();
             if (!self::is_admin_user()) {
-                return new WP_Error('megamain_forbidden', 'فقط مدیر به API پیشخوان دسترسی دارد.', array('status' => is_user_logged_in() ? 403 : 401));
+                return new WP_Error('megamain_forbidden', MegaMain_I18n::t('rest.admin_only'), array('status' => is_user_logged_in() ? 403 : 401));
             }
             $nonce = $request->get_header('X-WP-Nonce');
             if (php_sapi_name() !== 'cli' && (!$nonce || !wp_verify_nonce($nonce, 'wp_rest'))) {
-                return new WP_Error('megamain_nonce', 'نشست امنیتی نامعتبر است.', array('status' => 403));
+                return new WP_Error('megamain_nonce', MegaMain_I18n::t('rest.bad_nonce'), array('status' => 403));
             }
         }
 
         $context = $request instanceof WP_REST_Request ? $request->get_param('context') : '';
         if ($context === 'edit' && strpos($route, '/wp/v2/') === 0 && !self::is_admin_user()) {
-            return new WP_Error('megamain_forbidden', 'دسترسی ویرایش API فقط برای مدیر است.', array('status' => 403));
+            return new WP_Error('megamain_forbidden', MegaMain_I18n::t('rest.edit_admin'), array('status' => 403));
         }
 
         return $result;

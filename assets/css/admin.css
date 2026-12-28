@@ -63,6 +63,17 @@ html, body.megamain-body {
     min-height: 100%;
     background: var(--mm-bg);
     color: var(--mm-text);
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+html[lang^="fa"] body.megamain-body,
+html[lang^="ar"] body.megamain-body,
+html[lang^="ur"] body.megamain-body,
+html[lang^="fa"],
+html[lang^="ar"],
+html[lang^="ur"] {
     font-family: IRANSansX, Arial, sans-serif;
 }
 
@@ -92,7 +103,7 @@ a:hover { color: var(--mm-link-hover); }
     inset-inline-start: 0;
     height: 100vh;
     overflow: auto;
-    padding: 20px 16px 32px;
+    padding: 12px 10px 20px;
     z-index: 40;
     transform: translateX(-105%);
     transition: transform .2s ease;
@@ -121,23 +132,23 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 4px 10px 20px;
+    padding: 2px 6px 12px;
     font-weight: 700;
-    font-size: 20px;
+    font-size: 16px;
 }
 
 .mm-brand .mm-hint { font-size: 12px; font-weight: 500; }
 .mm-header-actions .mm-badge { margin-inline-start: 6px; }
 
 .mm-brand-mark {
-    width: 36px;
-    height: 36px;
+    width: 28px;
+    height: 28px;
     border-radius: var(--mm-radius-btn);
     background: var(--mm-brand);
     color: var(--mm-btn-primary-text);
     display: grid;
     place-items: center;
-    font-size: 16px;
+    font-size: 13px;
 }
 
 .mm-nav-group { margin-bottom: 8px; }
@@ -157,8 +168,9 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 7px 10px;
     border-radius: var(--mm-radius-btn);
+    font-size: 13px;
     cursor: pointer;
     text-align: start;
 }
@@ -185,8 +197,8 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     border-bottom: var(--mm-border-w) solid var(--mm-line);
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 14px 22px;
+    gap: 8px;
+    padding: 8px 14px;
 }
 
 .mm-search {
@@ -206,8 +218,10 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     background: var(--mm-input-bg);
     color: var(--mm-input-text);
     border-radius: var(--mm-radius-input);
-    padding: 10px 12px;
+    padding: 6px 9px;
     outline: none;
+    min-height: 32px;
+    font-size: 13px;
 }
 
 .mm-search input:focus, .mm-input:focus, .mm-textarea:focus, .mm-ss input:focus {
@@ -232,7 +246,7 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     background: transparent;
     color: var(--mm-text);
     text-align: start;
-    padding: 10px 12px;
+    padding: 7px 10px;
     cursor: pointer;
 }
 
@@ -250,8 +264,26 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     background: var(--mm-btn-bg);
     color: var(--mm-btn-text);
     border-radius: var(--mm-radius-btn);
-    padding: 8px 12px;
+    padding: 5px 10px;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    max-width: 100%;
+    min-height: 32px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.mm-form > .mm-btn,
+.mm-form > .mm-btn-danger,
+.mm-card > .mm-btn,
+.mm-builder-box .mm-btn {
+    justify-self: start;
+    width: auto;
 }
 
 .mm-btn-primary {
@@ -266,25 +298,26 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     color: var(--mm-btn-danger-text);
 }
 
-.mm-content { padding: 22px; }
+.mm-content { padding: 14px 16px 18px; }
 
 .mm-page-title {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 18px;
+    gap: 8px;
+    margin-bottom: 12px;
 }
 
 .mm-page-title h1 {
     margin: 0;
-    font-size: 24px;
+    font-size: 20px;
+    line-height: 1.25;
 }
 
 .mm-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    gap: 10px;
 }
 
 .mm-card {
@@ -292,11 +325,11 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     border: var(--mm-border-w) solid var(--mm-line);
     border-radius: var(--mm-radius);
     box-shadow: var(--mm-shadow);
-    padding: 18px;
+    padding: 12px;
 }
 
 .mm-card h3 { margin: 0 0 6px; font-size: 14px; color: var(--mm-muted); font-weight: 500; }
-.mm-stat { font-size: 28px; font-weight: 700; }
+.mm-stat { font-size: 22px; font-weight: 700; }
 .mm-hint { color: var(--mm-muted); font-size: 13px; }
 
 .mm-table-wrap { overflow: auto; }
@@ -305,7 +338,7 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     border-collapse: collapse;
 }
 .mm-table th, .mm-table td {
-    padding: 12px 10px;
+    padding: 7px 8px;
     border-bottom: var(--mm-border-w) solid var(--mm-line);
     text-align: start;
     vertical-align: top;
@@ -326,29 +359,30 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
 
 .mm-toolbar {
     display: flex;
-    gap: 10px;
+    gap: 6px;
     flex-wrap: wrap;
-    margin-bottom: 14px;
+    margin-bottom: 10px;
+    align-items: center;
 }
 
 .mm-form {
     display: grid;
-    gap: 14px;
+    gap: 9px;
 }
 
 .mm-form label {
     display: grid;
-    gap: 6px;
-    font-size: 14px;
+    gap: 4px;
+    font-size: 13px;
 }
 
 .mm-textarea { min-height: 220px; resize: vertical; }
 
 .mm-tabs {
     display: flex;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
-    margin-bottom: 14px;
+    margin-bottom: 10px;
 }
 
 .mm-tab {
@@ -356,8 +390,10 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     background: var(--mm-btn-bg);
     color: var(--mm-btn-text);
     border-radius: var(--mm-radius-btn);
-    padding: 8px 14px;
+    padding: 5px 10px;
     cursor: pointer;
+    min-height: 30px;
+    font-size: 13px;
 }
 
 .mm-tab.is-active {
@@ -571,8 +607,8 @@ html.dark .mm-media-item img {
 }
 .mm-builder-box {
     display: grid;
-    gap: 10px;
-    padding: 14px;
+    gap: 8px;
+    padding: 10px;
     border: var(--mm-border-w) solid var(--mm-line);
     border-radius: var(--mm-radius-input);
     background: var(--mm-bg);
@@ -679,7 +715,7 @@ html.dark .mm-media-item img {
     cursor: pointer;
     padding: 0;
 }
-.mm-tabs { margin-bottom: 16px; flex-wrap: wrap; }
+.mm-tabs { margin-bottom: 10px; flex-wrap: wrap; }
 
 @media (min-width: 1025px) {
     .mm-app.menu-pinned .mm-sidebar,
@@ -705,5 +741,5 @@ html.dark .mm-media-item img {
 
 @media (max-width: 720px) {
     .mm-grid { grid-template-columns: 1fr; }
-    .mm-content { padding: 14px; }
+    .mm-content { padding: 12px; }
 }

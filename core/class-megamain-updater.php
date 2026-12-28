@@ -62,7 +62,7 @@ class MegaMain_Updater
                 'version' => '',
                 'package' => self::package_url(),
                 'checked_at' => time(),
-                'error' => 'نسخه گیت خوانده نشد.',
+                'error' => MegaMain_I18n::t('rest.git_failed'),
             ), 2 * MINUTE_IN_SECONDS);
             return null;
         }
@@ -120,7 +120,7 @@ class MegaMain_Updater
             return $result;
         }
         return (object) array(
-            'name' => 'مگامین',
+            'name' => MegaMain_I18n::t('app.brand'),
             'slug' => 'megamain',
             'version' => $remote['version'],
             'download_link' => $remote['package'],
@@ -218,7 +218,7 @@ class MegaMain_Updater
             'checked_at' => $checked ? MegaMain_Jalali::format_timestamp($checked, true) : '',
             'repo' => 'https://github.com/' . self::REPO,
             'auto_update' => MegaMain_Plugin::settings()['auto_update'],
-            'error' => $remote ? '' : 'نسخه گیت خوانده نشد.',
+            'error' => $remote ? '' : MegaMain_I18n::t('rest.git_failed'),
         );
     }
 

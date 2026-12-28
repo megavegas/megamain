@@ -95,7 +95,7 @@ class MegaMain_Jalali
         if ($with_time) {
             $date .= ' ' . wp_date('H:i', $ts);
         }
-        return self::to_persian_digits($date);
+        return MegaMain_I18n::digits($date);
     }
 
     public static function jalali_to_mysql($jalali, $time = '00:00:00')

@@ -23,7 +23,7 @@ function megamain_assert($ok, $label)
 $root = dirname(__DIR__);
 $plugin = file_get_contents($root . '/megamain.php');
 megamain_assert(strpos($plugin, 'Plugin Name:') !== false, 'plugin header');
-megamain_assert(strpos($plugin, 'مگامین') !== false, 'persian plugin name');
+megamain_assert(strpos($plugin, 'MegaMain') !== false, 'plugin name');
 megamain_assert(is_readable($root . '/assets/vendor/react.production.min.js'), 'react vendor');
 megamain_assert(is_readable($root . '/assets/vendor/react-dom.production.min.js'), 'react-dom vendor');
 megamain_assert(is_readable($root . '/assets/vendor/htm.umd.js'), 'htm vendor');
@@ -37,11 +37,16 @@ megamain_assert(is_readable($root . '/assets/css/fonts.css'), 'fonts css');
 megamain_assert(is_readable($root . '/modules/posts/module.php'), 'posts module');
 megamain_assert(is_readable($root . '/modules/updates/module.php'), 'updates module');
 $app = file_get_contents($root . '/assets/js/app.js');
-megamain_assert(strpos($app, 'بروزرسانی') !== false, 'updates ui');
-megamain_assert(strpos($app, 'تنظیمات پوسته ادمین') !== false, 'megamain settings ui');
-megamain_assert(strpos($app, 'حالت منو') !== false && strpos($app, 'رنگ اصلی') !== false, 'shell settings tabs');
-megamain_assert(strpos($app, 'تم رنگی') !== false && strpos($app, 'پس‌زمینه دکمه اصلی') !== false, 'detailed look settings');
-megamain_assert(strpos($app, 'استفاده از صفحه ساز') !== false && strpos($app, 'صفحه ساز اصلی') !== false, 'page builder settings');
+$fa = file_get_contents($root . '/languages/fa.json');
+$en = file_get_contents($root . '/languages/en.json');
+megamain_assert(strpos($app, "t('app.updates')") !== false && strpos($fa, 'بروزرسانی') !== false, 'updates ui');
+megamain_assert(strpos($app, "t('shell.title')") !== false && strpos($fa, 'تنظیمات پوسته ادمین') !== false, 'megamain settings ui');
+megamain_assert(strpos($app, "t('menu.mode')") !== false && strpos($fa, 'رنگ اصلی') !== false, 'shell settings tabs');
+megamain_assert(strpos($app, "t('look.themes')") !== false && strpos($fa, 'پس‌زمینه دکمه اصلی') !== false, 'detailed look settings');
+megamain_assert(strpos($app, "t('builder.use')") !== false && strpos($en, 'Use page builder') !== false, 'page builder settings');
+foreach (array('fa', 'ar', 'en', 'fr', 'ru', 'hi', 'ur') as $lang) {
+    megamain_assert(is_readable($root . '/languages/' . $lang . '.json'), 'language ' . $lang);
+}
 megamain_assert(is_readable($root . '/includes/class-megamain-builders.php'), 'page builder core');
 $ui = file_get_contents($root . '/assets/js/ui.js');
 megamain_assert(strpos($ui, 'ColorPicker') !== false && strpos($ui, 'SAMPLE_COLORS') !== false, 'professional color picker');
@@ -54,7 +59,7 @@ megamain_assert(is_readable($root . '/assets/js/tinymce-bridge.js'), 'tinymce br
 megamain_assert(is_readable($root . '/assets/js/embed.js'), 'embed bridge');
 megamain_assert(is_readable($root . '/core/class-megamain-companions.php'), 'companions core');
 megamain_assert(is_readable($root . '/modules/companions/module.php'), 'companions module');
-megamain_assert(strpos($app, 'محتوا') !== false && strpos($app, 'سئو') !== false && strpos($app, 'نمایش') !== false, 'editor tabs');
+megamain_assert(strpos($app, "t('editor.content')") !== false && strpos($app, "t('editor.seo')") !== false && strpos($app, "t('editor.display')") !== false, 'editor tabs');
 megamain_assert(strpos($app, 'TinyBox') !== false, 'tinymce editor ui');
 megamain_assert(strpos($app, 'mm-sidebar .mm-search input') !== false && strpos($app, 'itemIsCurrent') !== false, 'offcanvas menu search');
 megamain_assert(strpos($app, 'نمای کلاسیک') === false, 'classic view button removed');

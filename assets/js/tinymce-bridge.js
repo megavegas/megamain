@@ -7,7 +7,7 @@
     window.wpLink = window.wpLink || {
         open: function () {
             var editor = window.tinymce && window.tinymce.activeEditor;
-            var url = window.prompt('نشانی پیوند');
+            var url = window.prompt((window.MegaMainUI && window.MegaMainUI.t) ? window.MegaMainUI.t('editor.canonical') : 'URL');
             if (editor && url) {
                 editor.execCommand('mceInsertLink', false, { href: url });
             }

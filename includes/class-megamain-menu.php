@@ -13,7 +13,7 @@ class MegaMain_Menu
 {
     public static function cache_key()
     {
-        return 'megamain_menu_' . MEGAMAIN_VERSION . '_' . get_current_user_id();
+        return 'megamain_menu_' . MEGAMAIN_VERSION . '_' . get_current_user_id() . '_' . MegaMain_I18n::lang();
     }
 
     public static function clean_title($html)
@@ -110,15 +110,15 @@ class MegaMain_Menu
     public static function fallback_tree()
     {
         $core = array(
-            array('پیشخوان', 'read', 'index.php'),
-            array('نوشته‌ها', 'edit_posts', 'edit.php'),
-            array('رسانه', 'upload_files', 'upload.php'),
-            array('برگه‌ها', 'edit_pages', 'edit.php?post_type=page'),
-            array('دیدگاه‌ها', 'moderate_comments', 'edit-comments.php'),
-            array('پوسته', 'switch_themes', 'themes.php'),
-            array('افزونه‌ها', 'activate_plugins', 'plugins.php'),
-            array('کاربران', 'list_users', 'users.php'),
-            array('تنظیمات', 'manage_options', 'options-general.php'),
+            array(MegaMain_I18n::t('menu.dashboard'), 'read', 'index.php'),
+            array(MegaMain_I18n::t('menu.posts'), 'edit_posts', 'edit.php'),
+            array(MegaMain_I18n::t('menu.media'), 'upload_files', 'upload.php'),
+            array(MegaMain_I18n::t('menu.pages'), 'edit_pages', 'edit.php?post_type=page'),
+            array(MegaMain_I18n::t('menu.comments'), 'moderate_comments', 'edit-comments.php'),
+            array(MegaMain_I18n::t('menu.themes'), 'switch_themes', 'themes.php'),
+            array(MegaMain_I18n::t('menu.plugins'), 'activate_plugins', 'plugins.php'),
+            array(MegaMain_I18n::t('menu.users'), 'list_users', 'users.php'),
+            array(MegaMain_I18n::t('menu.settings'), 'manage_options', 'options-general.php'),
         );
         $items = array();
         foreach ($core as $row) {

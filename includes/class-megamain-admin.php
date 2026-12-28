@@ -37,8 +37,8 @@ class MegaMain_Admin
     public function register_menu()
     {
         add_menu_page(
-            'تنظیمات پوسته ادمین',
-            'پوسته ادمین',
+            MegaMain_I18n::t('shell.title'),
+            MegaMain_I18n::t('shell.menu'),
             'manage_options',
             'megamain',
             array($this, 'render_settings_fallback'),
@@ -49,7 +49,7 @@ class MegaMain_Admin
 
     public function render_settings_fallback()
     {
-        echo '<div class="wrap"><h1>تنظیمات پوسته ادمین</h1><p>این صفحه داخل پوسته React باز می‌شود.</p></div>';
+        echo '<div class="wrap"><h1>' . esc_html(MegaMain_I18n::t('shell.title')) . '</h1><p>' . esc_html(MegaMain_I18n::t('shell.fallback')) . '</p></div>';
     }
 
     public function deny_classic_for_non_admin()
@@ -184,8 +184,10 @@ class MegaMain_Admin
             'classicUrl' => add_query_arg('megamain', 'off'),
             'pluginUrl' => MEGAMAIN_URL,
             'locale' => $locale,
+            'lang' => MegaMain_I18n::lang(),
             'rtl' => $rtl,
-            'fa' => MegaMain_Plugin::locale_is_fa(),
+            'fa' => MegaMain_I18n::lang() === 'fa',
+            'i18n' => MegaMain_I18n::catalog(),
             'route' => MegaMain_Menu::current_route(),
             'menu' => MegaMain_Menu::remember(),
             'shell' => MegaMain_Plugin::shell(),

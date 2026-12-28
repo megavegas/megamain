@@ -164,7 +164,8 @@ class MegaMain_Plugin
         if (!$ts) {
             return '';
         }
-        return $with_time ? wp_date('Y-m-d H:i', $ts) : wp_date('Y-m-d', $ts);
+        $formatted = $with_time ? wp_date('Y-m-d H:i', $ts) : wp_date('Y-m-d', $ts);
+        return MegaMain_I18n::digits($formatted);
     }
 
     public static function input_to_mysql($value, $time = '00:00:00')
@@ -196,7 +197,7 @@ class MegaMain_Plugin
         if ($direction === 'ltr') {
             return false;
         }
-        return self::is_rtl() || self::locale_is_fa();
+        return MegaMain_I18n::is_rtl() || self::is_rtl();
     }
 
     public static function shell_css()

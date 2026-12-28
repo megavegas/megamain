@@ -41,14 +41,14 @@ class MegaMain_Builders
     public static function choices()
     {
         $choices = array(
-            array('value' => 'auto', 'label' => 'خودکار'),
-            array('value' => 'none', 'label' => 'ویرایشگر متن مگامین'),
+            array('value' => 'auto', 'label' => MegaMain_I18n::t('builder.auto')),
+            array('value' => 'none', 'label' => MegaMain_I18n::t('builder.none')),
         );
         foreach (self::catalog() as $id => $item) {
             if (self::is_active($id) || file_exists(WP_PLUGIN_DIR . '/' . $item['file'])) {
                 $choices[] = array(
                     'value' => $id,
-                    'label' => $item['label'] . (self::is_active($id) ? '' : ' (خاموش)'),
+                    'label' => self::is_active($id) ? $item['label'] : MegaMain_I18n::t('builder.off', array('name' => $item['label'])),
                 );
             }
         }

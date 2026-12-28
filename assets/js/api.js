@@ -15,7 +15,13 @@
     }
 
     function url(path) {
-        return sameOrigin(String(boot.rest || '')).replace(/\/$/, '') + '/' + String(path || '').replace(/^\//, '');
+        var href = sameOrigin(String(boot.rest || '')).replace(/\/$/, '') + '/' + String(path || '').replace(/^\//, '');
+        return href + (href.indexOf('?') >= 0 ? '&' : '?') + '_locale=user';
+    }
+
+    function t(key, fallback) {
+        var dict = (boot && boot.i18n) || {};
+        return dict[key] || fallback;
     }
 
     function parseBody(text) {
@@ -24,14 +30,14 @@
             return null;
         }
         if (raw.charAt(0) !== '{' && raw.charAt(0) !== '[') {
-            var err = new Error('پاسخ سرور کامل نرسید. صفحه را دوباره باز کنید.');
+            var err = new Error(t('api.incomplete', 'The server response arrived incomplete. Reload the page.'));
             err.html = true;
             throw err;
         }
         try {
             return JSON.parse(raw);
         } catch (e) {
-            var bad = new Error('پاسخ سرور خوانده نشد. صفحه را دوباره باز کنید.');
+            var bad = new Error(t('api.unreadable', 'The server response could not be read. Reload the page.'));
             bad.html = true;
             throw bad;
         }
@@ -62,7 +68,7 @@
                     throw parseErr;
                 }
                 if (!res.ok) {
-                    var msg = (data && (data.message || data.code)) || 'درخواست ناموفق بود';
+                    var msg = (data && (data.message || data.code)) || t('api.failed', 'The request failed.');
                     var err = new Error(msg);
                     err.status = res.status;
                     err.data = data;

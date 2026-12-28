@@ -24,7 +24,11 @@ class MegaMain_Assets
         wp_enqueue_style('megamain-fonts', self::url('assets/css/fonts.css'), array(), MEGAMAIN_VERSION);
         wp_enqueue_style('megamain-dates', self::url('assets/css/dates.css'), array('megamain-fonts'), MEGAMAIN_VERSION);
         wp_enqueue_script('megamain-dates', self::url('assets/js/dates.js'), array(), MEGAMAIN_VERSION, true);
-        wp_add_inline_script('megamain-dates', 'window.MegaMainShell=' . wp_json_encode(array('jalali' => MegaMain_Plugin::settings()['jalali'])) . ';', 'before');
+        wp_add_inline_script('megamain-dates', 'window.MegaMainShell=' . wp_json_encode(array(
+            'jalali' => MegaMain_Plugin::settings()['jalali'],
+            'lang' => MegaMain_I18n::lang(),
+            'i18n' => MegaMain_I18n::catalog(),
+        )) . ';', 'before');
         if (is_admin() || (isset($GLOBALS['pagenow']) && $GLOBALS['pagenow'] === 'wp-login.php')) {
             wp_enqueue_style('megamain-fa-light', self::url('assets/fontawesome/css/all.min.css'), array(), '6.7.2');
             wp_enqueue_style('megamain-fa-force-light', self::url('assets/css/icons.css'), array('megamain-fa-light'), MEGAMAIN_VERSION);
@@ -126,7 +130,7 @@ class MegaMain_Assets
 
     public static function editor_boot()
     {
-        $rtl = MegaMain_Plugin::is_rtl() || MegaMain_Plugin::locale_is_fa();
+        $rtl = MegaMain_Plugin::is_rtl_shell();
         $base = self::same_origin(includes_url('js/tinymce'));
         $settings = array(
             'theme' => 'modern',
@@ -224,10 +228,10 @@ class MegaMain_Assets
                 'features' => $features,
                 'layout' => $layout,
                 'i18n' => array(
-                    'row' => 'ردیف نوار ابزار',
-                    'unused' => 'ابزارهای استفاده‌نشده',
-                    'extras' => 'ابزار بدون دکمه',
-                    'drop' => 'ابزار را اینجا رها کنید',
+                    'row' => MegaMain_I18n::t('megao.row'),
+                    'unused' => MegaMain_I18n::t('megao.unused'),
+                    'extras' => MegaMain_I18n::t('megao.extras'),
+                    'drop' => MegaMain_I18n::t('megao.drop'),
                 ),
             )) . ';</script>';
             echo '<script src="' . esc_url(self::same_origin(MEGAO_URL . 'assets/js/editor.js') . '?ver=' . MEGAO_VERSION) . '"></script>';

@@ -12,6 +12,7 @@
     var useRef = React.useRef;
     var boot = Api.boot || {};
     var shell = boot.shell || {};
+    var t = UI.t;
 
     function shellOn(key) {
         var value = shell[key];
@@ -26,21 +27,46 @@
         return localStorage.getItem('megamain-theme') === 'dark';
     }
 
-    var STATUS_OPTS = [
-        { value: 'any', label: 'همه وضعیت‌ها' },
-        { value: 'publish', label: 'منتشرشده' },
-        { value: 'draft', label: 'پیش‌نویس' },
-        { value: 'pending', label: 'در انتظار بازبینی' },
-        { value: 'private', label: 'خصوصی' }
-    ];
-    var SAVE_STATUS = STATUS_OPTS.filter(function (x) { return x.value !== 'any'; });
-    var COMMENT_STATUS = [
-        { value: 'all', label: 'همه دیدگاه‌ها' },
-        { value: 'approve', label: 'تأییدشده' },
-        { value: 'hold', label: 'در انتظار' },
-        { value: 'spam', label: 'جفنگ' },
-        { value: 'trash', label: 'زباله‌دان' }
-    ];
+    function statusOpts() {
+        return [
+            { value: 'any', label: t('status.any') },
+            { value: 'publish', label: t('status.publish') },
+            { value: 'draft', label: t('status.draft') },
+            { value: 'pending', label: t('status.pending') },
+            { value: 'private', label: t('status.private') }
+        ];
+    }
+    function saveStatus() {
+        return statusOpts().filter(function (x) { return x.value !== 'any'; });
+    }
+    function commentStatus() {
+        return [
+            { value: 'all', label: t('comment.all') },
+            { value: 'approve', label: t('comment.approve') },
+            { value: 'hold', label: t('comment.hold') },
+            { value: 'spam', label: t('comment.spam') },
+            { value: 'trash', label: t('comment.trash') }
+        ];
+    }
+    function commentOpen() {
+        return [
+            { value: 'open', label: t('comment.open') },
+            { value: 'closed', label: t('comment.closed') }
+        ];
+    }
+    function statusLabel(status) {
+        var map = {
+            publish: t('status.publish'),
+            draft: t('status.draft'),
+            pending: t('status.pending'),
+            private: t('status.private'),
+            approved: t('comment.approve'),
+            hold: t('comment.hold'),
+            spam: t('comment.spam'),
+            trash: t('comment.trash')
+        };
+        return map[status] || status;
+    }
 
     function parseRouteFrom(href) {
         var parsed = new URL(href, window.location.origin);
@@ -486,10 +512,10 @@
         }, [search]);
 
         if (error) {
-            return html`<div className="mm-content"><div className="mm-card">بارگذاری پیشخوان ناموفق بود. ${error}</div></div>`;
+            return html`<div className="mm-content"><div className="mm-card">${t('app.load_failed')} ${error}</div></div>`;
         }
         if (!data) {
-            return html`<div className="mm-content"><div className="mm-card">در حال بارگذاری پوسته React…</div></div>`;
+            return html`<div className="mm-content"><div className="mm-card">${t('app.loading')}</div></div>`;
         }
 
         var caps = data.caps || {};
@@ -500,15 +526,15 @@
                 ${navOpen ? html`<div className="mm-overlay" onClick=${function () { setNavOpen(false); }}></div>` : null}
                 <aside className="mm-sidebar" aria-hidden=${navOpen ? 'false' : 'true'}>
                     <div className="mm-brand">
-                        <div className="mm-brand-mark">م</div>
+                        <div className="mm-brand-mark">${t('app.mark')}</div>
                         <div>
-                            <div>${data.site && data.site.name ? data.site.name : 'مگامین'}</div>
-                            ${shellOn('show_version') ? html`<div className="mm-hint">مگامین ${((data.update && data.update.current) || boot.version || '')}</div>` : null}
+                            <div>${data.site && data.site.name ? data.site.name : t('app.brand')}</div>
+                            ${shellOn('show_version') ? html`<div className="mm-hint">${t('app.version', { version: ((data.update && data.update.current) || boot.version || '') })}</div>` : null}
                         </div>
-                        <button type="button" className="mm-icon-btn mm-nav-close" aria-label="بستن منو" onClick=${function () { setNavOpen(false); }}><${UI.Icon} name="fa-xmark" /></button>
+                        <button type="button" className="mm-icon-btn mm-nav-close" aria-label=${t('app.close_menu')} onClick=${function () { setNavOpen(false); }}><${UI.Icon} name="fa-xmark" /></button>
                     </div>
                     ${shellOn('menu_search') ? html`<div className="mm-search">
-                        <input value=${search} placeholder="جستجوی منو…" onInput=${function (e) { setSearch(e.target.value); }} />
+                        <input value=${search} placeholder=${t('app.search_menu')} onInput=${function (e) { setSearch(e.target.value); }} />
                         ${hits.length ? html`
                             <div className="mm-search-pop">
                                 ${hits.map(function (hit, idx) {
@@ -517,7 +543,7 @@
                             </div>
                         ` : null}
                     </div>` : null}
-                    <div className="mm-nav-label">منو</div>
+                    <div className="mm-nav-label">${t('app.menu')}</div>
                     ${menu.map(function (item) {
                         var children = item.children || [];
                         var parentMatch = menuTextMatch(item.title, search);
@@ -553,7 +579,7 @@
                 </aside>
                 <div className="mm-main">
                     <header className="mm-header">
-                        <button className="mm-icon-btn mm-menu-toggle" aria-label="منو" aria-expanded=${navOpen ? 'true' : 'false'} onClick=${function () {
+                        <button className="mm-icon-btn mm-menu-toggle" aria-label=${t('app.menu')} aria-expanded=${navOpen ? 'true' : 'false'} onClick=${function () {
                             setNavOpen(!navOpen);
                             if (!navOpen) {
                                 window.setTimeout(function () {
@@ -564,10 +590,10 @@
                         }}><${UI.Icon} name="fa-bars" /></button>
                         <div className="mm-header-actions">
                             ${shellOn('header_updates') ? html`<button className="mm-btn" onClick=${function () { go(adminUrl('update-core.php'), { screen: 'updates' }); }}>
-                                <${UI.Icon} name="fa-arrows-rotate" /> بروزرسانی
-                                ${data.update && data.update.update_available ? html`<span className="mm-badge warn">۱</span>` : null}
+                                <${UI.Icon} name="fa-arrows-rotate" /> ${t('app.updates')}
+                                ${data.update && data.update.update_available ? html`<span className="mm-badge warn">${UI.displayDigits(1)}</span>` : null}
                             </button>` : null}
-                            ${shellOn('header_site') ? html`<a className="mm-btn" href=${Api.sameOrigin(boot.homeUrl)} target="_blank" rel="noreferrer">مشاهده سایت</a>` : null}
+                            ${shellOn('header_site') ? html`<a className="mm-btn" href=${Api.sameOrigin(boot.homeUrl)} target="_blank" rel="noreferrer">${t('app.view_site')}</a>` : null}
                             ${shellOn('header_theme') ? html`<button className="mm-icon-btn" onClick=${function () { setDark(!dark); }}><${UI.Icon} name=${dark ? 'fa-sun' : 'fa-moon'} /></button>` : null}
                             ${shellOn('header_user') ? html`<div className="mm-user">
                                 <img src=${data.user.avatar} alt="" />
@@ -623,12 +649,12 @@
             Api.get('dashboard').then(setData).catch(function (e) { setErr(e.message); });
         }, []);
         if (err) return html`<div className="mm-card">${err}</div>`;
-        if (!data) return html`<div className="mm-card">در حال خواندن آمار از API…</div>`;
+        if (!data) return html`<div className="mm-card">${t('dash.loading')}</div>`;
         return html`
             <div>
                 <div className="mm-page-title">
-                    <h1>پیشخوان</h1>
-                    <button className="mm-btn mm-btn-primary" onClick=${function () { props.go(adminUrl('post-new.php'), { screen: 'editor', post_type: 'post', id: 0 }); }}>نوشته تازه</button>
+                    <h1>${t('dash.title')}</h1>
+                    <button className="mm-btn mm-btn-primary" onClick=${function () { props.go(adminUrl('post-new.php'), { screen: 'editor', post_type: 'post', id: 0 }); }}>${t('dash.new_post')}</button>
                 </div>
                 <div className="mm-grid">
                     ${(data.cards || []).map(function (card) {
@@ -637,18 +663,18 @@
                 </div>
                 <div className="mm-grid" style=${{ marginTop: '16px', gridTemplateColumns: '1.4fr 1fr' }}>
                     <div className="mm-card">
-                        <h3>آخرین نوشته‌ها</h3>
+                        <h3>${t('dash.recent_posts')}</h3>
                         <${SimpleTable}
                             rows=${data.posts || []}
-                            cols=${[{ key: 'title', label: 'عنوان' }, { key: 'status', label: 'وضعیت' }, { key: 'date', label: 'تاریخ' }]}
+                            cols=${[{ key: 'title', label: t('col.title') }, { key: 'status', label: t('col.status') }, { key: 'date', label: t('col.date') }]}
                             onRow=${function (row) { props.go(Api.sameOrigin(row.edit), { screen: row.type === 'post' || row.type === 'page' ? 'editor' : 'classic', id: row.id, post_type: row.type, url: row.edit }); }}
                         />
                     </div>
                     <div className="mm-card">
-                        <h3>آخرین دیدگاه‌ها</h3>
+                        <h3>${t('dash.recent_comments')}</h3>
                         ${(data.comments || []).length ? (data.comments || []).map(function (c) {
                             return html`<div key=${c.id} style=${{ padding: '8px 0', borderBottom: '1px solid var(--mm-line)' }}><strong>${c.author}</strong><div className="mm-hint">${c.content}</div></div>`;
-                        }) : html`<div className="mm-empty">دیدگاهی نیست</div>`}
+                        }) : html`<div className="mm-empty">${t('dash.no_comments')}</div>`}
                     </div>
                 </div>
             </div>
@@ -657,7 +683,7 @@
 
     function SimpleTable(props) {
         var rows = props.rows || [];
-        if (!rows.length) return html`<div className="mm-empty">موردی نیست</div>`;
+        if (!rows.length) return html`<div className="mm-empty">${t('list.empty')}</div>`;
         return html`
             <div className="mm-table-wrap">
                 <table className="mm-table">
@@ -667,7 +693,7 @@
                             return html`<tr key=${row.id} onClick=${function () { props.onRow && props.onRow(row); }} style=${{ cursor: props.onRow ? 'pointer' : 'default' }}>
                                 ${props.cols.map(function (c) {
                                     var val = row[c.key];
-                                    return html`<td key=${c.key}>${c.key === 'status' ? html`<${UI.Badge} status=${val} />` : val}</td>`;
+                                    return html`<td key=${c.key}>${c.key === 'status' ? html`<${UI.Badge} status=${val} label=${statusLabel(val)} />` : (val || (c.key === 'title' ? t('untitled') : val))}</td>`;
                                 })}
                             </tr>`;
                         })}
@@ -699,27 +725,27 @@
         return html`
             <div>
                 <div className="mm-page-title">
-                    <h1>${type === 'page' ? 'برگه‌ها' : 'نوشته‌ها'}</h1>
+                    <h1>${type === 'page' ? t('dash.pages') : t('dash.posts')}</h1>
                     <button className="mm-btn mm-btn-primary" onClick=${function () {
                         props.go(adminUrl('post-new.php', type === 'page' ? { post_type: 'page' } : null), { screen: 'editor', post_type: type, id: 0 });
-                    }}>افزودن</button>
+                    }}>${t('list.add')}</button>
                 </div>
                 <div className="mm-toolbar">
-                    <input className="mm-input" style=${{ maxWidth: '240px' }} value=${search} placeholder="جستجو" onInput=${function (e) { setSearch(e.target.value); }} />
-                    <div style=${{ minWidth: '200px' }}><${UI.SearchSelect} value=${status} options=${STATUS_OPTS} onChange=${function (v) { setStatus(v); setPage(1); }} /></div>
-                    <button className="mm-btn" onClick=${function () { setPage(1); load(); }}>اعمال</button>
+                    <input className="mm-input" style=${{ maxWidth: '240px' }} value=${search} placeholder=${t('list.search')} onInput=${function (e) { setSearch(e.target.value); }} />
+                    <div style=${{ minWidth: '200px' }}><${UI.SearchSelect} value=${status} options=${statusOpts()} onChange=${function (v) { setStatus(v); setPage(1); }} /></div>
+                    <button className="mm-btn" onClick=${function () { setPage(1); load(); }}>${t('list.apply')}</button>
                 </div>
                 ${err ? html`<div className="mm-card">${err}</div>` : html`
                     <div className="mm-card">
                         <${SimpleTable}
                             rows=${items}
-                            cols=${[{ key: 'title', label: 'عنوان' }, { key: 'author', label: 'نویسنده' }, { key: 'status', label: 'وضعیت' }, { key: 'date', label: 'تاریخ' }]}
+                            cols=${[{ key: 'title', label: t('col.title') }, { key: 'author', label: t('col.author') }, { key: 'status', label: t('col.status') }, { key: 'date', label: t('col.date') }]}
                             onRow=${function (row) { props.go(Api.sameOrigin(row.edit), { screen: row.type === 'post' || row.type === 'page' ? 'editor' : 'classic', id: row.id, post_type: row.type, url: row.edit }); }}
                         />
                         <div className="mm-toolbar" style=${{ marginTop: '12px' }}>
-                            <button className="mm-btn" disabled=${page <= 1} onClick=${function () { setPage(page - 1); }}>قبلی</button>
-                            <span className="mm-hint">صفحه ${page} از ${pages || 1}</span>
-                            <button className="mm-btn" disabled=${page >= pages} onClick=${function () { setPage(page + 1); }}>بعدی</button>
+                            <button className="mm-btn" disabled=${page <= 1} onClick=${function () { setPage(page - 1); }}>${t('list.prev')}</button>
+                            <span className="mm-hint">${t('list.page_of', { page: page, pages: pages || 1 })}</span>
+                            <button className="mm-btn" disabled=${page >= pages} onClick=${function () { setPage(page + 1); }}>${t('list.next')}</button>
                         </div>
                     </div>
                 `}
@@ -728,8 +754,8 @@
     }
 
     var COMMENT_OPEN = [
-        { value: 'open', label: 'باز' },
-        { value: 'closed', label: 'بسته' }
+        { value: 'open', label: t('comment.open') },
+        { value: 'closed', label: t('comment.closed') }
     ];
 
     function emptySeo() {
@@ -796,7 +822,7 @@
                     return;
                 }
                 setForm({
-                    title: res.title === '(بدون عنوان)' ? '' : res.title,
+                    title: res.title || '',
                     content: res.content || '',
                     excerpt: res.excerpt || '',
                     status: res.status || 'draft',
@@ -837,7 +863,7 @@
             setForm(payload);
             var req = id ? Api.post('posts/' + id, payload) : Api.post('posts', payload);
             req.then(function (res) {
-                props.notify('ذخیره شد');
+                props.notify(t('editor.saved'));
                 var nextUrl = res.builder && res.builder.url ? res.builder.url : builderUrl;
                 if (openBuilder && nextUrl) {
                     window.location.href = Api.sameOrigin(nextUrl);
@@ -856,59 +882,59 @@
         return html`
             <div>
                 <div className="mm-page-title">
-                    <h1>${id ? 'ویرایش' : 'افزودن'} ${type === 'page' ? 'برگه' : 'نوشته'}</h1>
+                    <h1>${id ? t('editor.edit') : t('list.add')} ${type === 'page' ? t('editor.page') : t('editor.post')}</h1>
                     <div className="mm-toolbar">
-                        <button className="mm-btn" onClick=${function () { save('draft'); }}>پیش‌نویس</button>
-                        <button className="mm-btn mm-btn-primary" onClick=${function () { save('publish'); }}>انتشار</button>
+                        <button className="mm-btn" onClick=${function () { save('draft'); }}>${t('status.draft')}</button>
+                        <button className="mm-btn mm-btn-primary" onClick=${function () { save('publish'); }}>${t('editor.publish')}</button>
                     </div>
                 </div>
                 ${err ? html`<div className="mm-card">${err}</div>` : null}
                 <div className="mm-tabs">
-                    <button type="button" className=${'mm-tab' + (tab === 'content' ? ' is-active' : '')} onClick=${function () { changeTab('content'); }}>محتوا</button>
-                    <button type="button" className=${'mm-tab' + (tab === 'seo' ? ' is-active' : '')} onClick=${function () { changeTab('seo'); }}>سئو</button>
-                    <button type="button" className=${'mm-tab' + (tab === 'display' ? ' is-active' : '')} onClick=${function () { changeTab('display'); }}>نمایش</button>
+                    <button type="button" className=${'mm-tab' + (tab === 'content' ? ' is-active' : '')} onClick=${function () { changeTab('content'); }}>${t('editor.content')}</button>
+                    <button type="button" className=${'mm-tab' + (tab === 'seo' ? ' is-active' : '')} onClick=${function () { changeTab('seo'); }}>${t('editor.seo')}</button>
+                    <button type="button" className=${'mm-tab' + (tab === 'display' ? ' is-active' : '')} onClick=${function () { changeTab('display'); }}>${t('editor.display')}</button>
                 </div>
-                ${!ready ? html`<div className="mm-card">در حال خواندن نوشته…</div>` : html`
+                ${!ready ? html`<div className="mm-card">${t('editor.loading')}</div>` : html`
                 <div className="mm-card mm-form">
                     <div className="mm-form" style=${{ display: tab === 'content' ? 'grid' : 'none' }}>
-                        <label>عنوان<input className="mm-input" value=${form.title} onInput=${function (e) { setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
+                        <label>${t('col.title')}<input className="mm-input" value=${form.title} onInput=${function (e) { setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
                         ${useBuilder ? html`
                             <div className="mm-builder-box">
-                                <div className="mm-hint">محتوای این برگه با ${builderLabel || 'صفحه ساز'} ویرایش می‌شود. تب‌های سئو و نمایش همین‌جا می‌مانند.</div>
-                                <button type="button" className="mm-btn mm-btn-primary" onClick=${function () { save(form.status || 'draft', true); }}>استفاده از صفحه ساز</button>
+                                <div className="mm-hint">${t('builder.hint', { builder: builderLabel || t('builder.fallback') })}</div>
+                                <button type="button" className="mm-btn mm-btn-primary" onClick=${function () { save(form.status || 'draft', true); }}>${t('builder.use')}</button>
                             </div>
-                        ` : html`<label>متن<${TinyBox} id="mm-content" value=${form.content} height=${420} ready=${ready} active=${tab === 'content'} /></label>`}
-                        <label>چکیده<${TinyBox} id="mm-excerpt" value=${form.excerpt} height=${160} ready=${ready} active=${tab === 'content'} compact=${true} /></label>
+                        ` : html`<label>${t('editor.body')}<${TinyBox} id="mm-content" value=${form.content} height=${420} ready=${ready} active=${tab === 'content'} /></label>`}
+                        <label>${t('editor.excerpt')}<${TinyBox} id="mm-excerpt" value=${form.excerpt} height=${160} ready=${ready} active=${tab === 'content'} compact=${true} /></label>
                     </div>
                     <div className="mm-form" style=${{ display: tab === 'seo' ? 'grid' : 'none' }}>
-                        ${megao ? html`<div className="mm-seo-note">فیلدهای سئو مگائو برای همین نوشته ذخیره می‌شود.</div>` : html`<div className="mm-seo-note">مگائو نصب نیست. توضیح سئو در چکیده ذخیره می‌شود.</div>`}
-                        <label>عنوان سئو<input className="mm-input" value=${megao ? (form.seo.title || '') : form.title} onInput=${function (e) { megao ? setSeo('title', e.target.value) : setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
-                        <label>توضیح سئو<${TinyBox} id="mm-seo-description" value=${megao ? (form.seo.description || '') : form.excerpt} height=${160} ready=${ready} active=${tab === 'seo'} compact=${true} /></label>
+                        ${megao ? html`<div className="mm-seo-note">${t('editor.seo_megao')}</div>` : html`<div className="mm-seo-note">${t('editor.seo_fallback')}</div>`}
+                        <label>${t('editor.seo_title')}<input className="mm-input" value=${megao ? (form.seo.title || '') : form.title} onInput=${function (e) { megao ? setSeo('title', e.target.value) : setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
+                        <label>${t('editor.seo_desc')}<${TinyBox} id="mm-seo-description" value=${megao ? (form.seo.description || '') : form.excerpt} height=${160} ready=${ready} active=${tab === 'seo'} compact=${true} /></label>
                         ${megao ? html`
-                            <label>کلمه کلیدی<input className="mm-input" value=${form.seo.focus || ''} onInput=${function (e) { setSeo('focus', e.target.value); }} /></label>
-                            <label>نشانی یکتا<input className="mm-input" value=${form.seo.canonical || ''} onInput=${function (e) { setSeo('canonical', e.target.value); }} /></label>
-                            <label>عنوان شبکه اجتماعی<input className="mm-input" value=${form.seo.og_title || ''} onInput=${function (e) { setSeo('og_title', e.target.value); }} /></label>
-                            <label>توضیح شبکه اجتماعی<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.seo.og_description || ''} onInput=${function (e) { setSeo('og_description', e.target.value); }}></textarea></label>
-                            <label>تصویر شبکه اجتماعی<input className="mm-input" value=${form.seo.og_image || ''} onInput=${function (e) { setSeo('og_image', e.target.value); }} /></label>
-                            <label>پرسش و پاسخ<${TinyBox} id="mm-seo-faq" value=${form.seo.faq || ''} height=${160} ready=${ready} active=${tab === 'seo'} compact=${true} /></label>
-                            <label>مراحل انجام<${TinyBox} id="mm-seo-howto" value=${form.seo.howto || ''} height=${160} ready=${ready} active=${tab === 'seo'} compact=${true} /></label>
-                            <label>عبارت‌های جستجو<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.seo.queries || ''} onInput=${function (e) { setSeo('queries', e.target.value); }}></textarea></label>
-                            <label><input type="checkbox" checked=${form.seo.noindex === '1'} onChange=${function (e) { setSeo('noindex', e.target.checked ? '1' : '0'); }} /> عدم نمایه</label>
-                            <label><input type="checkbox" checked=${form.seo.nofollow === '1'} onChange=${function (e) { setSeo('nofollow', e.target.checked ? '1' : '0'); }} /> عدم دنبال‌کردن پیوندها</label>
+                            <label>${t('editor.focus')}<input className="mm-input" value=${form.seo.focus || ''} onInput=${function (e) { setSeo('focus', e.target.value); }} /></label>
+                            <label>${t('editor.canonical')}<input className="mm-input" value=${form.seo.canonical || ''} onInput=${function (e) { setSeo('canonical', e.target.value); }} /></label>
+                            <label>${t('editor.og_title')}<input className="mm-input" value=${form.seo.og_title || ''} onInput=${function (e) { setSeo('og_title', e.target.value); }} /></label>
+                            <label>${t('editor.og_desc')}<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.seo.og_description || ''} onInput=${function (e) { setSeo('og_description', e.target.value); }}></textarea></label>
+                            <label>${t('editor.og_image')}<input className="mm-input" value=${form.seo.og_image || ''} onInput=${function (e) { setSeo('og_image', e.target.value); }} /></label>
+                            <label>${t('editor.faq')}<${TinyBox} id="mm-seo-faq" value=${form.seo.faq || ''} height=${160} ready=${ready} active=${tab === 'seo'} compact=${true} /></label>
+                            <label>${t('editor.howto')}<${TinyBox} id="mm-seo-howto" value=${form.seo.howto || ''} height=${160} ready=${ready} active=${tab === 'seo'} compact=${true} /></label>
+                            <label>${t('editor.queries')}<textarea className="mm-textarea" style=${{ minHeight: '90px' }} value=${form.seo.queries || ''} onInput=${function (e) { setSeo('queries', e.target.value); }}></textarea></label>
+                            <label><input type="checkbox" checked=${form.seo.noindex === '1'} onChange=${function (e) { setSeo('noindex', e.target.checked ? '1' : '0'); }} /> ${t('editor.noindex')}</label>
+                            <label><input type="checkbox" checked=${form.seo.nofollow === '1'} onChange=${function (e) { setSeo('nofollow', e.target.checked ? '1' : '0'); }} /> ${t('editor.nofollow')}</label>
                         ` : null}
                     </div>
                     <div className="mm-form" style=${{ display: tab === 'display' ? 'grid' : 'none' }}>
-                        <label>وضعیت<${UI.SearchSelect} value=${form.status} options=${SAVE_STATUS} onChange=${function (v) { setForm(Object.assign({}, form, { status: v })); }} /></label>
-                        <label>تاریخ<${UI.DatePicker} value=${form.date} onChange=${function (v) { setForm(Object.assign({}, form, { date: v })); }} /></label>
-                        <label>نامک<input className="mm-input" value=${form.slug} onInput=${function (e) { setForm(Object.assign({}, form, { slug: e.target.value })); }} /></label>
-                        <label>دیدگاه<${UI.SearchSelect} value=${form.comment_status} options=${COMMENT_OPEN} onChange=${function (v) { setForm(Object.assign({}, form, { comment_status: v })); }} /></label>
+                        <label>${t('col.status')}<${UI.SearchSelect} value=${form.status} options=${saveStatus()} onChange=${function (v) { setForm(Object.assign({}, form, { status: v })); }} /></label>
+                        <label>${t('col.date')}<${UI.DatePicker} value=${form.date} onChange=${function (v) { setForm(Object.assign({}, form, { date: v })); }} /></label>
+                        <label>${t('col.slug')}<input className="mm-input" value=${form.slug} onInput=${function (e) { setForm(Object.assign({}, form, { slug: e.target.value })); }} /></label>
+                        <label>${t('dash.comment')}<${UI.SearchSelect} value=${form.comment_status} options=${commentOpen()} onChange=${function (v) { setForm(Object.assign({}, form, { comment_status: v })); }} /></label>
                     </div>
                     ${id ? html`<button className="mm-btn mm-btn-danger" onClick=${function () {
                         Api.del('posts/' + id).then(function () {
-                            props.notify('به زباله‌دان رفت');
+                            props.notify(t('editor.trashed'));
                             props.go(adminUrl(type === 'page' ? 'edit.php' : 'edit.php', type === 'page' ? { post_type: 'page' } : null), { screen: type === 'page' ? 'pages' : 'posts', post_type: type });
                         }).catch(function (e) { setErr(e.message); });
-                    }}>حذف</button>` : null}
+                    }}>${t('editor.delete')}</button>` : null}
                 </div>`}
             </div>
         `;
@@ -923,12 +949,12 @@
         useEffect(load, []);
         return html`
             <div>
-                <div className="mm-page-title"><h1>رسانه</h1></div>
-                <div className="mm-card" style=${{ marginBottom: '14px' }}>
+                <div className="mm-page-title"><h1>${t('dash.media')}</h1></div>
+                <div className="mm-card" style=${{ marginBottom: '10px' }}>
                     <input type="file" onChange=${function (e) {
                         var file = e.target.files && e.target.files[0];
                         if (!file) return;
-                        Api.upload(file).then(function () { props.notify('فایل بارگذاری شد'); load(); }).catch(function (err2) { setErr(err2.message); });
+                        Api.upload(file).then(function () { props.notify(t('media.uploaded')); load(); }).catch(function (err2) { setErr(err2.message); });
                     }} />
                 </div>
                 ${err ? html`<div className="mm-card">${err}</div>` : null}
@@ -939,8 +965,8 @@
                             <div>
                                 <div>${item.title}</div>
                                 <button className="mm-btn mm-btn-danger" style=${{ marginTop: '6px' }} onClick=${function () {
-                                    Api.del('media/' + item.id).then(function () { props.notify('حذف شد'); load(); }).catch(function (e) { setErr(e.message); });
-                                }}>حذف</button>
+                                    Api.del('media/' + item.id).then(function () { props.notify(t('media.deleted')); load(); }).catch(function (e) { setErr(e.message); });
+                                }}>${t('editor.delete')}</button>
                             </div>
                         </div>`;
                     })}
@@ -958,27 +984,27 @@
         }
         useEffect(load, [status]);
         function act(id, action) {
-            Api.post('comments/' + id, { action: action }).then(function () { props.notify('انجام شد'); load(); }).catch(function (e) { setErr(e.message); });
+            Api.post('comments/' + id, { action: action }).then(function () { props.notify(t('comments.done')); load(); }).catch(function (e) { setErr(e.message); });
         }
         return html`
             <div>
-                <div className="mm-page-title"><h1>دیدگاه‌ها</h1></div>
-                <div className="mm-toolbar" style=${{ maxWidth: '240px' }}><${UI.SearchSelect} value=${status} options=${COMMENT_STATUS} onChange=${setStatus} /></div>
+                <div className="mm-page-title"><h1>${t('dash.comments')}</h1></div>
+                <div className="mm-toolbar" style=${{ maxWidth: '240px' }}><${UI.SearchSelect} value=${status} options=${commentStatus()} onChange=${setStatus} /></div>
                 ${err ? html`<div className="mm-card">${err}</div>` : null}
                 <div className="mm-card">
                     ${items.length ? items.map(function (c) {
-                        return html`<div key=${c.id} style=${{ padding: '12px 0', borderBottom: '1px solid var(--mm-line)' }}>
-                            <div><strong>${c.author}</strong> روی ${c.post_title} <${UI.Badge} status=${c.status} /></div>
+                        return html`<div key=${c.id} style=${{ padding: '8px 0', borderBottom: '1px solid var(--mm-line)' }}>
+                            <div><strong>${c.author}</strong> ${t('comments.on')} ${c.post_title} <${UI.Badge} status=${c.status} /></div>
                             <div className="mm-hint">${c.date}</div>
                             <p>${c.content}</p>
                             <div className="mm-toolbar">
-                                <button className="mm-btn" onClick=${function () { act(c.id, 'approve'); }}>تأیید</button>
-                                <button className="mm-btn" onClick=${function () { act(c.id, 'hold'); }}>در انتظار</button>
-                                <button className="mm-btn" onClick=${function () { act(c.id, 'spam'); }}>جفنگ</button>
-                                <button className="mm-btn mm-btn-danger" onClick=${function () { act(c.id, 'trash'); }}>حذف</button>
+                                <button className="mm-btn" onClick=${function () { act(c.id, 'approve'); }}>${t('comments.approve')}</button>
+                                <button className="mm-btn" onClick=${function () { act(c.id, 'hold'); }}>${t('dash.pending')}</button>
+                                <button className="mm-btn" onClick=${function () { act(c.id, 'spam'); }}>${t('comment.spam')}</button>
+                                <button className="mm-btn mm-btn-danger" onClick=${function () { act(c.id, 'trash'); }}>${t('editor.delete')}</button>
                             </div>
                         </div>`;
-                    }) : html`<div className="mm-empty">دیدگاهی نیست</div>`}
+                    }) : html`<div className="mm-empty">${t('dash.no_comments')}</div>`}
                 </div>
             </div>
         `;
@@ -995,18 +1021,18 @@
         return html`
             <div>
                 <div className="mm-page-title">
-                    <h1>کاربران</h1>
-                    <button className="mm-btn mm-btn-primary" onClick=${function () { props.go(adminUrl('user-new.php'), { screen: 'user', id: 0 }); }}>کاربر تازه</button>
+                    <h1>${t('dash.users')}</h1>
+                    <button className="mm-btn mm-btn-primary" onClick=${function () { props.go(adminUrl('user-new.php'), { screen: 'user', id: 0 }); }}>${t('users.new')}</button>
                 </div>
                 <div className="mm-toolbar">
-                    <input className="mm-input" style=${{ maxWidth: '240px' }} value=${search} placeholder="جستجو" onInput=${function (e) { setSearch(e.target.value); }} />
-                    <button className="mm-btn" onClick=${load}>جستجو</button>
+                    <input className="mm-input" style=${{ maxWidth: '240px' }} value=${search} placeholder=${t('list.search')} onInput=${function (e) { setSearch(e.target.value); }} />
+                    <button className="mm-btn" onClick=${load}>${t('list.search')}</button>
                 </div>
                 ${err ? html`<div className="mm-card">${err}</div>` : html`
                     <div className="mm-card">
                         <${SimpleTable}
                             rows=${items}
-                            cols=${[{ key: 'name', label: 'نام' }, { key: 'username', label: 'نام کاربری' }, { key: 'email', label: 'ایمیل' }, { key: 'role', label: 'نقش' }]}
+                            cols=${[{ key: 'name', label: t('col.name') }, { key: 'username', label: t('col.username') }, { key: 'email', label: t('col.email') }, { key: 'role', label: t('col.role') }]}
                             onRow=${function (row) { props.go(adminUrl('user-edit.php', { user_id: row.id }), { screen: 'user', id: row.id }); }}
                         />
                     </div>
@@ -1028,19 +1054,19 @@
         }, [id]);
         function save() {
             var path = isProfile ? 'profile' : (id ? 'users/' + id : 'users');
-            Api.post(path, form).then(function () { props.notify('ذخیره شد'); }).catch(function (e) { setErr(e.message); });
+            Api.post(path, form).then(function () { props.notify(t('editor.saved')); }).catch(function (e) { setErr(e.message); });
         }
         return html`
             <div>
-                <div className="mm-page-title"><h1>${isProfile ? 'شناسنامه' : (id ? 'ویرایش کاربر' : 'کاربر تازه')}</h1></div>
+                <div className="mm-page-title"><h1>${isProfile ? t('users.profile') : (id ? t('users.edit') : t('users.new'))}</h1></div>
                 ${err ? html`<div className="mm-card">${err}</div>` : null}
                 <div className="mm-card mm-form">
-                    ${!id ? html`<label>نام کاربری<input className="mm-input" value=${form.username} onInput=${function (e) { setForm(Object.assign({}, form, { username: e.target.value })); }} /></label>` : null}
-                    <label>نام نمایشی<input className="mm-input" value=${form.name} onInput=${function (e) { setForm(Object.assign({}, form, { name: e.target.value })); }} /></label>
-                    <label>ایمیل<input className="mm-input" value=${form.email} onInput=${function (e) { setForm(Object.assign({}, form, { email: e.target.value })); }} /></label>
-                    ${!isProfile ? html`<label>نقش<${UI.SearchSelect} value=${form.role} options=${props.roles} onChange=${function (v) { setForm(Object.assign({}, form, { role: v })); }} /></label>` : null}
-                    <label>رمز تازه<input className="mm-input" type="password" value=${form.password} onInput=${function (e) { setForm(Object.assign({}, form, { password: e.target.value })); }} /></label>
-                    <button className="mm-btn mm-btn-primary" onClick=${save}>ذخیره</button>
+                    ${!id ? html`<label>${t('col.username')}<input className="mm-input" value=${form.username} onInput=${function (e) { setForm(Object.assign({}, form, { username: e.target.value })); }} /></label>` : null}
+                    <label>${t('users.display_name')}<input className="mm-input" value=${form.name} onInput=${function (e) { setForm(Object.assign({}, form, { name: e.target.value })); }} /></label>
+                    <label>${t('col.email')}<input className="mm-input" value=${form.email} onInput=${function (e) { setForm(Object.assign({}, form, { email: e.target.value })); }} /></label>
+                    ${!isProfile ? html`<label>${t('col.role')}<${UI.SearchSelect} value=${form.role} options=${props.roles} onChange=${function (v) { setForm(Object.assign({}, form, { role: v })); }} /></label>` : null}
+                    <label>${t('users.password')}<input className="mm-input" type="password" value=${form.password} onInput=${function (e) { setForm(Object.assign({}, form, { password: e.target.value })); }} /></label>
+                    <button className="mm-btn mm-btn-primary" onClick=${save}>${t('users.save')}</button>
                 </div>
             </div>
         `;
@@ -1055,16 +1081,16 @@
         var filtered = items.filter(function (p) { return UI.normalize(p.name + ' ' + p.file).indexOf(UI.normalize(q)) !== -1; });
         return html`
             <div>
-                <div className="mm-page-title"><h1>افزونه‌ها</h1></div>
-                <div className="mm-toolbar"><input className="mm-input" style=${{ maxWidth: '260px' }} value=${q} placeholder="جستجوی افزونه" onInput=${function (e) { setQ(e.target.value); }} /></div>
+                <div className="mm-page-title"><h1>${t('plugins.title')}</h1></div>
+                <div className="mm-toolbar"><input className="mm-input" style=${{ maxWidth: '260px' }} value=${q} placeholder=${t('plugins.search')} onInput=${function (e) { setQ(e.target.value); }} /></div>
                 ${err ? html`<div className="mm-card">${err}</div>` : null}
                 <div className="mm-card">
                     ${filtered.map(function (p) {
-                        return html`<div key=${p.file} style=${{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '12px 0', borderBottom: '1px solid var(--mm-line)' }}>
+                        return html`<div key=${p.file} style=${{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--mm-line)' }}>
                             <div>
-                                <strong>${p.name}</strong> <${UI.Badge} status=${p.active ? 'active' : 'draft'} label=${p.active ? 'فعال' : 'غیرفعال'} />
-                                ${p.update ? html`<${UI.Badge} status="pending" label=${'بروزرسانی ' + p.update} />` : null}
-                                <div className="mm-hint">نسخه ${p.version || '—'}${p.author ? ' · ' + p.author : ''}</div>
+                                <strong>${p.name}</strong> <${UI.Badge} status=${p.active ? 'active' : 'draft'} label=${p.active ? t('plugins.active') : t('plugins.inactive')} />
+                                ${p.update ? html`<${UI.Badge} status="pending" label=${t('plugins.update', { version: p.update })} />` : null}
+                                <div className="mm-hint">${t('plugins.version', { version: p.version || '—' })}${p.author ? ' · ' + p.author : ''}</div>
                                 <div className="mm-hint">${p.description}</div>
                                 ${(p.links || []).length ? html`<div className="mm-toolbar" style=${{ marginTop: '8px' }}>${(p.links || []).map(function (link) {
                                     return link.url ? html`<a className="mm-btn" key=${link.id} href=${Api.sameOrigin(link.url)}>${link.label}</a>` : null;
@@ -1072,11 +1098,11 @@
                             </div>
                             <div className="mm-toolbar">
                                 ${p.update ? html`<button className="mm-btn mm-btn-primary" onClick=${function () {
-                                    Api.post('updates/run', { type: 'plugin', id: p.file }).then(function () { props.notify('افزونه بروز شد'); load(); }).catch(function (e) { setErr(e.message); });
-                                }}>بروزرسانی</button>` : null}
+                                    Api.post('updates/run', { type: 'plugin', id: p.file }).then(function () { props.notify(t('plugins.updated')); load(); }).catch(function (e) { setErr(e.message); });
+                                }}>${t('app.updates')}</button>` : null}
                                 <button className="mm-btn" onClick=${function () {
-                                    Api.post('plugins/toggle', { file: p.file, active: !p.active }).then(function () { props.notify('وضعیت افزونه عوض شد'); load(); }).catch(function (e) { setErr(e.message); });
-                                }}>${p.active ? 'غیرفعال' : 'فعال'}</button>
+                                    Api.post('plugins/toggle', { file: p.file, active: !p.active }).then(function () { props.notify(t('plugins.toggled')); load(); }).catch(function (e) { setErr(e.message); });
+                                }}>${p.active ? t('plugins.inactive') : t('plugins.active')}</button>
                             </div>
                         </div>`;
                     })}
@@ -1092,22 +1118,22 @@
         useEffect(load, []);
         return html`
             <div>
-                <div className="mm-page-title"><h1>پوسته‌ها</h1></div>
+                <div className="mm-page-title"><h1>${t('themes.title')}</h1></div>
                 ${err ? html`<div className="mm-card">${err}</div>` : null}
                 <div className="mm-grid">
-                    ${items.map(function (t) {
-                        return html`<div className="mm-card" key=${t.stylesheet}>
-                            ${t.screenshot ? html`<img src=${t.screenshot} alt="" style=${{ width: '100%', borderRadius: '12px', marginBottom: '10px' }} />` : null}
-                            <strong>${t.name}</strong>
-                            <div className="mm-hint">${t.author} · نسخه ${t.version}</div>
-                            ${t.update ? html`<div className="mm-badge warn" style=${{ marginTop: '8px' }}>بروزرسانی ${t.update}</div>` : null}
+                    ${items.map(function (theme) {
+                        return html`<div className="mm-card" key=${theme.stylesheet}>
+                            ${theme.screenshot ? html`<img src=${theme.screenshot} alt="" style=${{ width: '100%', borderRadius: '12px', marginBottom: '10px' }} />` : null}
+                            <strong>${theme.name}</strong>
+                            <div className="mm-hint">${t('themes.meta', { author: theme.author, version: theme.version })}</div>
+                            ${theme.update ? html`<div className="mm-badge warn" style=${{ marginTop: '8px' }}>${t('plugins.update', { version: theme.update })}</div>` : null}
                             <div className="mm-toolbar" style=${{ marginTop: '10px' }}>
-                                ${t.active ? html`<div className="mm-badge ok">فعال</div>` : html`<button className="mm-btn mm-btn-primary" onClick=${function () {
-                                    Api.post('themes/activate', { stylesheet: t.stylesheet }).then(function () { props.notify('پوسته فعال شد'); load(); }).catch(function (e) { setErr(e.message); });
-                                }}>فعال‌سازی</button>`}
-                                ${t.update ? html`<button className="mm-btn" onClick=${function () {
-                                    Api.post('updates/run', { type: 'theme', id: t.stylesheet }).then(function () { props.notify('پوسته بروز شد'); load(); }).catch(function (e) { setErr(e.message); });
-                                }}>بروزرسانی</button>` : null}
+                                ${theme.active ? html`<div className="mm-badge ok">${t('plugins.active')}</div>` : html`<button className="mm-btn mm-btn-primary" onClick=${function () {
+                                    Api.post('themes/activate', { stylesheet: theme.stylesheet }).then(function () { props.notify(t('themes.activated')); load(); }).catch(function (e) { setErr(e.message); });
+                                }}>${t('themes.activate')}</button>`}
+                                ${theme.update ? html`<button className="mm-btn" onClick=${function () {
+                                    Api.post('updates/run', { type: 'theme', id: theme.stylesheet }).then(function () { props.notify(t('themes.updated')); load(); }).catch(function (e) { setErr(e.message); });
+                                }}>${t('app.updates')}</button>` : null}
                             </div>
                         </div>`;
                     })}
@@ -1123,31 +1149,31 @@
             Api.get('settings').then(setForm).catch(function (e) { setErr(e.message); });
         }, []);
         if (err) return html`<div className="mm-card">${err}</div>`;
-        if (!form) return html`<div className="mm-card">در حال خواندن تنظیمات…</div>`;
+        if (!form) return html`<div className="mm-card">${t('settings.loading')}</div>`;
         function set(key, value) { setForm(Object.assign({}, form, (function () { var n = {}; n[key] = value; return n; })())); }
         return html`
             <div>
-                <div className="mm-page-title"><h1>تنظیمات عمومی</h1></div>
+                <div className="mm-page-title"><h1>${t('settings.title')}</h1></div>
                 <div className="mm-card mm-form">
-                    <label>نام سایت<input className="mm-input" value=${form.blogname || ''} onInput=${function (e) { set('blogname', e.target.value); }} /></label>
-                    <label>معرفی کوتاه<input className="mm-input" value=${form.blogdescription || ''} onInput=${function (e) { set('blogdescription', e.target.value); }} /></label>
-                    <label>ایمیل مدیر<input className="mm-input" value=${form.admin_email || ''} onInput=${function (e) { set('admin_email', e.target.value); }} /></label>
-                    <label>نشانی سایت<input className="mm-input" value=${form.home || ''} onInput=${function (e) { set('home', e.target.value); }} /></label>
-                    <label>نشانی وردپرس<input className="mm-input" value=${form.siteurl || ''} readOnly /></label>
-                    <label>زبان سایت<${UI.SearchSelect} value=${form.WPLANG || ''} options=${form.language_choices || []} onChange=${function (v) { set('WPLANG', v); }} /></label>
-                    <label>منطقه زمانی<${UI.SearchSelect} value=${form.timezone_string || ''} options=${form.timezone_choices || []} onChange=${function (v) { set('timezone_string', v); }} /></label>
-                    <label>قالب تاریخ<input className="mm-input" value=${form.date_format || ''} onInput=${function (e) { set('date_format', e.target.value); }} /></label>
-                    <label>تعداد نوشته در صفحه<input className="mm-input" value=${form.posts_per_page || 10} onInput=${function (e) { set('posts_per_page', e.target.value); }} /></label>
-                    <label>نمایش صفحه اصلی<${UI.SearchSelect} value=${form.show_on_front || 'posts'} options=${[{ value: 'posts', label: 'آخرین نوشته‌ها' }, { value: 'page', label: 'یک برگه ثابت' }]} onChange=${function (v) { set('show_on_front', v); }} /></label>
-                    <label>برگه صفحه اصلی<${UI.SearchSelect} value=${String(form.page_on_front || 0)} options=${form.page_choices || []} onChange=${function (v) { set('page_on_front', v); }} /></label>
-                    <label>برگه نوشته‌ها<${UI.SearchSelect} value=${String(form.page_for_posts || 0)} options=${form.page_choices || []} onChange=${function (v) { set('page_for_posts', v); }} /></label>
-                    <label>نقش پیش‌فرض عضو تازه<${UI.SearchSelect} value=${form.default_role || 'subscriber'} options=${form.role_choices || []} onChange=${function (v) { set('default_role', v); }} /></label>
-                    <label><input type="checkbox" checked=${!!Number(form.users_can_register)} onChange=${function (e) { set('users_can_register', e.target.checked ? 1 : 0); }} /> عضویت آزاد باشد</label>
-                    <label>دیدگاه نوشته تازه<${UI.SearchSelect} value=${form.default_comment_status || 'open'} options=${[{ value: 'open', label: 'باز' }, { value: 'closed', label: 'بسته' }]} onChange=${function (v) { set('default_comment_status', v); }} /></label>
-                    <label><input type="checkbox" checked=${!!Number(form.comment_moderation)} onChange=${function (e) { set('comment_moderation', e.target.checked ? 1 : 0); }} /> دیدگاه قبل از نمایش تأیید شود</label>
+                    <label>${t('settings.site_name')}<input className="mm-input" value=${form.blogname || ''} onInput=${function (e) { set('blogname', e.target.value); }} /></label>
+                    <label>${t('settings.tagline')}<input className="mm-input" value=${form.blogdescription || ''} onInput=${function (e) { set('blogdescription', e.target.value); }} /></label>
+                    <label>${t('settings.admin_email')}<input className="mm-input" value=${form.admin_email || ''} onInput=${function (e) { set('admin_email', e.target.value); }} /></label>
+                    <label>${t('settings.home')}<input className="mm-input" value=${form.home || ''} onInput=${function (e) { set('home', e.target.value); }} /></label>
+                    <label>${t('settings.siteurl')}<input className="mm-input" value=${form.siteurl || ''} readOnly /></label>
+                    <label>${t('settings.language')}<${UI.SearchSelect} value=${form.WPLANG || ''} options=${form.language_choices || []} onChange=${function (v) { set('WPLANG', v); }} /></label>
+                    <label>${t('settings.timezone')}<${UI.SearchSelect} value=${form.timezone_string || ''} options=${form.timezone_choices || []} onChange=${function (v) { set('timezone_string', v); }} /></label>
+                    <label>${t('settings.date_format')}<input className="mm-input" value=${form.date_format || ''} onInput=${function (e) { set('date_format', e.target.value); }} /></label>
+                    <label>${t('settings.posts_per_page')}<input className="mm-input" value=${form.posts_per_page || 10} onInput=${function (e) { set('posts_per_page', e.target.value); }} /></label>
+                    <label>${t('settings.front')}<${UI.SearchSelect} value=${form.show_on_front || 'posts'} options=${[{ value: 'posts', label: t('dash.recent_posts') }, { value: 'page', label: t('settings.static') }]} onChange=${function (v) { set('show_on_front', v); }} /></label>
+                    <label>${t('settings.front_page')}<${UI.SearchSelect} value=${String(form.page_on_front || 0)} options=${form.page_choices || []} onChange=${function (v) { set('page_on_front', v); }} /></label>
+                    <label>${t('settings.posts_page')}<${UI.SearchSelect} value=${String(form.page_for_posts || 0)} options=${form.page_choices || []} onChange=${function (v) { set('page_for_posts', v); }} /></label>
+                    <label>${t('settings.default_role')}<${UI.SearchSelect} value=${form.default_role || 'subscriber'} options=${form.role_choices || []} onChange=${function (v) { set('default_role', v); }} /></label>
+                    <label><input type="checkbox" checked=${!!Number(form.users_can_register)} onChange=${function (e) { set('users_can_register', e.target.checked ? 1 : 0); }} /> ${t('settings.register')}</label>
+                    <label>${t('settings.comment_default')}<${UI.SearchSelect} value=${form.default_comment_status || 'open'} options=${[{ value: 'open', label: t('comment.open') }, { value: 'closed', label: t('comment.closed') }]} onChange=${function (v) { set('default_comment_status', v); }} /></label>
+                    <label><input type="checkbox" checked=${!!Number(form.comment_moderation)} onChange=${function (e) { set('comment_moderation', e.target.checked ? 1 : 0); }} /> ${t('settings.moderate')}</label>
                     <button className="mm-btn mm-btn-primary" onClick=${function () {
-                        Api.post('settings', form).then(function (res) { setForm(res); props.notify('تنظیمات ذخیره شد'); }).catch(function (e) { setErr(e.message); });
-                    }}>ذخیره</button>
+                        Api.post('settings', form).then(function (res) { setForm(res); props.notify(t('settings.saved')); }).catch(function (e) { setErr(e.message); });
+                    }}>${t('users.save')}</button>
                 </div>
             </div>
         `;
@@ -1162,16 +1188,16 @@
         useEffect(load, [tax]);
         return html`
             <div>
-                <div className="mm-page-title"><h1>${tax === 'post_tag' ? 'برچسب‌ها' : 'دسته‌ها'}</h1></div>
+                <div className="mm-page-title"><h1>${tax === 'post_tag' ? t('terms.tags') : t('terms.categories')}</h1></div>
                 <div className="mm-toolbar">
-                    <input className="mm-input" style=${{ maxWidth: '240px' }} value=${name} placeholder="نام تازه" onInput=${function (e) { setName(e.target.value); }} />
+                    <input className="mm-input" style=${{ maxWidth: '240px' }} value=${name} placeholder=${t('terms.new')} onInput=${function (e) { setName(e.target.value); }} />
                     <button className="mm-btn mm-btn-primary" onClick=${function () {
-                        Api.post('terms', { taxonomy: tax, name: name }).then(function () { setName(''); props.notify('اضافه شد'); load(); }).catch(function (e) { setErr(e.message); });
-                    }}>افزودن</button>
+                        Api.post('terms', { taxonomy: tax, name: name }).then(function () { setName(''); props.notify(t('terms.added')); load(); }).catch(function (e) { setErr(e.message); });
+                    }}>${t('list.add')}</button>
                 </div>
                 ${err ? html`<div className="mm-card">${err}</div>` : null}
                 <div className="mm-card">
-                    <${SimpleTable} rows=${items} cols=${[{ key: 'name', label: 'نام' }, { key: 'slug', label: 'نامک' }, { key: 'count', label: 'تعداد' }]} />
+                    <${SimpleTable} rows=${items} cols=${[{ key: 'name', label: t('col.name') }, { key: 'slug', label: t('col.slug') }, { key: 'count', label: t('col.count') }]} />
                 </div>
             </div>
         `;
@@ -1183,38 +1209,38 @@
         function load() { Api.get('updates').then(setData).catch(function (e) { setErr(e.message); }); }
         useEffect(load, []);
         function run(type, id) {
-            Api.post('updates/run', { type: type, id: id }).then(function () { props.notify('بروزرسانی انجام شد'); load(); }).catch(function (e) { setErr(e.message); });
+            Api.post('updates/run', { type: type, id: id }).then(function () { props.notify(t('updates.done')); load(); }).catch(function (e) { setErr(e.message); });
         }
         if (err) return html`<div className="mm-card">${err}</div>`;
-        if (!data) return html`<div className="mm-card">در حال بررسی بروزرسانی‌ها…</div>`;
+        if (!data) return html`<div className="mm-card">${t('updates.checking')}</div>`;
         var groups = [
-            { title: 'مگامین', rows: data.megamain && data.megamain.update_available ? [{ id: 'megamain', name: 'مگامین', current: data.megamain.current, new: data.megamain.remote, type: 'megamain' }] : [] },
-            { title: 'وردپرس', rows: data.core || [] },
-            { title: 'افزونه‌ها', rows: data.plugins || [] },
-            { title: 'پوسته‌ها', rows: data.themes || [] }
+            { title: t('app.brand'), rows: data.megamain && data.megamain.update_available ? [{ id: 'megamain', name: t('app.brand'), current: data.megamain.current, new: data.megamain.remote, type: 'megamain' }] : [] },
+            { title: t('updates.wordpress'), rows: data.core || [] },
+            { title: t('plugins.title'), rows: data.plugins || [] },
+            { title: t('themes.title'), rows: data.themes || [] }
         ];
         return html`
             <div>
                 <div className="mm-page-title">
-                    <h1>بروزرسانی‌ها</h1>
+                    <h1>${t('updates.title')}</h1>
                     <button className="mm-btn" onClick=${function () {
                         Api.post('updates/check', {}).then(setData).catch(function (e) { setErr(e.message); });
-                    }}>بررسی دوباره</button>
+                    }}>${t('updates.recheck')}</button>
                 </div>
-                <div className="mm-card" style=${{ marginBottom: '14px' }}>
-                    <div>نسخه فعلی مگامین: ${data.megamain && data.megamain.current}</div>
-                    <div className="mm-hint">نسخه گیت: ${(data.megamain && data.megamain.remote) || 'نامشخص'}</div>
-                    <div className="mm-hint">آخرین بررسی: ${(data.megamain && data.megamain.checked_at) || '—'}</div>
+                <div className="mm-card" style=${{ marginBottom: '10px' }}>
+                    <div>${t('updates.current', { version: data.megamain && data.megamain.current })}</div>
+                    <div className="mm-hint">${t('updates.git', { version: (data.megamain && data.megamain.remote) || t('updates.unknown') })}</div>
+                    <div className="mm-hint">${t('updates.checked', { time: (data.megamain && data.megamain.checked_at) || '—' })}</div>
                 </div>
                 ${groups.map(function (group) {
-                    return html`<div className="mm-card" style=${{ marginBottom: '14px' }} key=${group.title}>
+                    return html`<div className="mm-card" style=${{ marginBottom: '10px' }} key=${group.title}>
                         <h3>${group.title}</h3>
                         ${group.rows.length ? group.rows.map(function (row) {
-                            return html`<div key=${row.id} style=${{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '10px 0', borderBottom: '1px solid var(--mm-line)' }}>
+                            return html`<div key=${row.id} style=${{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--mm-line)' }}>
                                 <div><strong>${row.name}</strong><div className="mm-hint">${row.current} ← ${row.new}</div></div>
-                                <button className="mm-btn mm-btn-primary" onClick=${function () { run(row.type, row.id); }}>بروزرسانی</button>
+                                <button className="mm-btn mm-btn-primary" onClick=${function () { run(row.type, row.id); }}>${t('app.updates')}</button>
                             </div>`;
-                        }) : html`<div className="mm-empty">موردی برای بروزرسانی نیست</div>`}
+                        }) : html`<div className="mm-empty">${t('updates.none')}</div>`}
                     </div>`;
                 })}
             </div>
@@ -1311,7 +1337,7 @@
             };
         }, [tab, form, lookMode]);
         if (err) return html`<div className="mm-card">${err}</div>`;
-        if (!form || !status) return html`<div className="mm-card">در حال خواندن تنظیمات پوسته ادمین…</div>`;
+        if (!form || !status) return html`<div className="mm-card">${t('shell.loading')}</div>`;
         function set(key, value) {
             var next = Object.assign({}, form);
             next[key] = value;
@@ -1332,17 +1358,17 @@
         }
         var disabled = form.disabled_modules || [];
         var tabs = [
-            { id: 'shell', label: 'پوسته' },
-            { id: 'look', label: 'ظاهر' },
-            { id: 'menu', label: 'منو' },
-            { id: 'header', label: 'نوار بالا' },
-            { id: 'modules', label: 'ماژول‌ها' },
-            { id: 'updates', label: 'بروزرسانی' },
-            { id: 'companions', label: 'هماهنگی' }
+            { id: 'shell', label: t('shell.tab.shell') },
+            { id: 'look', label: t('shell.tab.look') },
+            { id: 'menu', label: t('app.menu') },
+            { id: 'header', label: t('shell.tab.header') },
+            { id: 'modules', label: t('shell.tab.modules') },
+            { id: 'updates', label: t('app.updates') },
+            { id: 'companions', label: t('shell.tab.companions') }
         ];
         return html`
             <div>
-                <div className="mm-page-title"><h1>تنظیمات پوسته ادمین</h1></div>
+                <div className="mm-page-title"><h1>${t('shell.title')}</h1></div>
                 <div className="mm-tabs">
                     ${tabs.map(function (item) {
                         return html`<button type="button" className=${'mm-tab' + (tab === item.id ? ' is-active' : '')} onClick=${function () { setTab(item.id); }}>${item.label}</button>`;
@@ -1350,39 +1376,39 @@
                 </div>
                 ${tab === 'shell' ? html`
                     <div className="mm-card mm-form">
-                        ${flag('takeover', 'پوسته React فعال باشد')}
-                        ${flag('auto_update', 'بروزرسانی خودکار از گیت')}
-                        ${flag('jalali', 'تاریخ‌ها شمسی باشند')}
-                        ${flag('show_version', 'نسخه مگامین در منو دیده شود')}
-                        <label>حالت نمایش
+                        ${flag('takeover', t('shell.takeover'))}
+                        ${flag('auto_update', t('shell.auto_update'))}
+                        ${flag('jalali', t('shell.jalali'))}
+                        ${flag('show_version', t('shell.show_version'))}
+                        <label>${t('shell.theme_mode')}
                             <${UI.SearchSelect} value=${form.theme_mode || 'remember'} options=${[
-                                { value: 'remember', label: 'آخرین انتخاب کاربر' },
-                                { value: 'light', label: 'روشن' },
-                                { value: 'dark', label: 'شب' },
-                                { value: 'system', label: 'هماهنگ با سیستم' }
+                                { value: 'remember', label: t('shell.remember') },
+                                { value: 'light', label: t('shell.light') },
+                                { value: 'dark', label: t('shell.dark') },
+                                { value: 'system', label: t('shell.system') }
                             ]} onChange=${function (v) { set('theme_mode', v); }} />
                         </label>
-                        <label>جهت صفحه
+                        <label>${t('shell.direction')}
                             <${UI.SearchSelect} value=${form.direction || 'auto'} options=${[
-                                { value: 'auto', label: 'خودکار' },
-                                { value: 'rtl', label: 'راست به چپ' },
-                                { value: 'ltr', label: 'چپ به راست' }
+                                { value: 'auto', label: t('builder.auto') },
+                                { value: 'rtl', label: t('shell.rtl') },
+                                { value: 'ltr', label: t('shell.ltr') }
                             ]} onChange=${function (v) { set('direction', v); }} />
                         </label>
-                        <label>صفحه ساز اصلی
-                            <${UI.SearchSelect} value=${form.page_builder || 'auto'} options=${form.builder_choices || [{ value: 'auto', label: 'خودکار' }, { value: 'none', label: 'ویرایشگر متن مگامین' }]} onChange=${function (v) { set('page_builder', v); }} />
+                        <label>${t('builder.primary')}
+                            <${UI.SearchSelect} value=${form.page_builder || 'auto'} options=${form.builder_choices || [{ value: 'auto', label: t('builder.auto') }, { value: 'none', label: t('builder.none') }]} onChange=${function (v) { set('page_builder', v); }} />
                         </label>
-                        <div className="mm-hint">برگه با صفحه ساز اصلی باز می‌شود. اگر خودکار باشد و MegaPB فعال باشد همان استفاده می‌شود، وگرنه Elementor.</div>
-                        <div className="mm-hint">قلم فارسی ایران‌سنس است، عنوان انگلیسی Impact و متن انگلیسی Arial. آیکون‌ها فقط Font Awesome Light هستند.</div>
+                        <div className="mm-hint">${t('builder.help')}</div>
+                        <div className="mm-hint">${t('shell.fonts')}</div>
                         <button className="mm-btn mm-btn-primary" onClick=${function () {
-                            Api.post('settings', form).then(function () { props.notify('تنظیمات پوسته ذخیره شد'); window.location.reload(); }).catch(function (e) { setErr(e.message); });
-                        }}>ذخیره</button>
+                            Api.post('settings', form).then(function () { props.notify(t('shell.saved')); window.location.reload(); }).catch(function (e) { setErr(e.message); });
+                        }}>${t('users.save')}</button>
                     </div>
                 ` : null}
                 ${tab === 'look' ? html`
                     <div className="mm-card mm-form">
                         <div className="mm-look-section">
-                            <h3>تم رنگی</h3>
+                            <h3>${t('look.themes')}</h3>
                             <div className="mm-presets">
                                 ${(form.theme_presets || []).map(function (preset) {
                                     var colors = preset.colors || {};
@@ -1397,92 +1423,92 @@
                                     </button>`;
                                 })}
                             </div>
-                            <label>رنگ‌هایی که الان ویرایش می‌شوند
+                            <label>${t('look.editing')}
                                 <${UI.SearchSelect} value=${lookMode} options=${[
-                                    { value: 'light', label: 'حالت روشن' },
-                                    { value: 'dark', label: 'حالت شب' }
+                                    { value: 'light', label: t('look.light_mode') },
+                                    { value: 'dark', label: t('look.dark_mode') }
                                 ]} onChange=${setLookMode} />
                             </label>
                         </div>
                         <div className="mm-look-section">
-                            <h3>رنگ اصلی و وضعیت</h3>
-                            ${color('brand_color', 'رنگ اصلی')}
-                            ${color('success_color', 'رنگ موفقیت')}
-                            ${color('danger_color', 'رنگ خطر')}
-                            ${color('warn_color', 'رنگ هشدار')}
+                            <h3>${t('look.brand_status')}</h3>
+                            ${color('brand_color', t('look.brand'))}
+                            ${color('success_color', t('look.success'))}
+                            ${color('danger_color', t('look.danger'))}
+                            ${color('warn_color', t('look.warn'))}
                         </div>
                         <div className="mm-look-section">
-                            <h3>پس‌زمینه و متن</h3>
-                            ${color(modePrefix + 'bg', 'پس‌زمینه صفحه')}
-                            ${color(modePrefix + 'card', 'پس‌زمینه کارت')}
-                            ${color(modePrefix + 'sidebar', 'پس‌زمینه منو')}
-                            ${color(modePrefix + 'header', 'پس‌زمینه نوار بالا')}
-                            ${color(modePrefix + 'text', 'رنگ متن')}
-                            ${color(modePrefix + 'muted', 'رنگ متن کم‌رنگ')}
+                            <h3>${t('look.surface')}</h3>
+                            ${color(modePrefix + 'bg', t('look.bg'))}
+                            ${color(modePrefix + 'card', t('look.card'))}
+                            ${color(modePrefix + 'sidebar', t('look.sidebar'))}
+                            ${color(modePrefix + 'header', t('look.header'))}
+                            ${color(modePrefix + 'text', t('look.text'))}
+                            ${color(modePrefix + 'muted', t('look.muted'))}
                         </div>
                         <div className="mm-look-section">
-                            <h3>لینک</h3>
-                            ${color(modePrefix + 'link', 'رنگ لینک')}
-                            ${color(modePrefix + 'link_hover', 'رنگ لینک هنگام اشاره')}
-                            ${flag('link_underline', 'لینک زیرخط داشته باشد')}
+                            <h3>${t('look.link')}</h3>
+                            ${color(modePrefix + 'link', t('look.link_color'))}
+                            ${color(modePrefix + 'link_hover', t('look.link_hover'))}
+                            ${flag('link_underline', t('look.link_underline'))}
                         </div>
                         <div className="mm-look-section">
-                            <h3>دکمه</h3>
-                            ${color(modePrefix + 'btn_bg', 'پس‌زمینه دکمه')}
-                            ${color(modePrefix + 'btn_text', 'رنگ متن دکمه')}
-                            ${color(modePrefix + 'btn_border', 'رنگ کادر دکمه')}
-                            ${color(modePrefix + 'btn_primary_bg', 'پس‌زمینه دکمه اصلی')}
-                            ${color(modePrefix + 'btn_primary_text', 'رنگ متن دکمه اصلی')}
-                            ${color(modePrefix + 'btn_danger_bg', 'پس‌زمینه دکمه خطر')}
-                            ${color(modePrefix + 'btn_danger_text', 'رنگ متن دکمه خطر')}
-                            <label>گردی دکمه<input className="mm-input" type="number" min="0" max="40" value=${form.radius_btn} onInput=${function (e) { set('radius_btn', e.target.value); }} /></label>
+                            <h3>${t('look.button')}</h3>
+                            ${color(modePrefix + 'btn_bg', t('look.btn_bg'))}
+                            ${color(modePrefix + 'btn_text', t('look.btn_text'))}
+                            ${color(modePrefix + 'btn_border', t('look.btn_border'))}
+                            ${color(modePrefix + 'btn_primary_bg', t('look.btn_primary_bg'))}
+                            ${color(modePrefix + 'btn_primary_text', t('look.btn_primary_text'))}
+                            ${color(modePrefix + 'btn_danger_bg', t('look.btn_danger_bg'))}
+                            ${color(modePrefix + 'btn_danger_text', t('look.btn_danger_text'))}
+                            <label>${t('look.radius_btn')}<input className="mm-input" type="number" min="0" max="40" value=${form.radius_btn} onInput=${function (e) { set('radius_btn', e.target.value); }} /></label>
                         </div>
                         <div className="mm-look-section">
-                            <h3>کادر و ورودی</h3>
-                            ${color(modePrefix + 'line', 'رنگ کادر')}
-                            ${color(modePrefix + 'input_bg', 'پس‌زمینه ورودی')}
-                            ${color(modePrefix + 'input_text', 'رنگ متن ورودی')}
-                            ${color(modePrefix + 'input_border', 'رنگ کادر ورودی')}
-                            <label>ضخامت کادر<input className="mm-input" type="number" min="0" max="4" value=${form.border_width} onInput=${function (e) { set('border_width', e.target.value); }} /></label>
-                            <label>گردی ورودی<input className="mm-input" type="number" min="0" max="40" value=${form.radius_input} onInput=${function (e) { set('radius_input', e.target.value); }} /></label>
-                            <label>گردی کارت<input className="mm-input" type="number" min="0" max="40" value=${form.radius} onInput=${function (e) { set('radius', e.target.value); }} /></label>
-                            <label>عرض منو<input className="mm-input" type="number" min="220" max="380" value=${form.sidebar_width} onInput=${function (e) { set('sidebar_width', e.target.value); }} /></label>
+                            <h3>${t('look.border')}</h3>
+                            ${color(modePrefix + 'line', t('look.line'))}
+                            ${color(modePrefix + 'input_bg', t('look.input_bg'))}
+                            ${color(modePrefix + 'input_text', t('look.input_text'))}
+                            ${color(modePrefix + 'input_border', t('look.input_border'))}
+                            <label>${t('look.border_width')}<input className="mm-input" type="number" min="0" max="4" value=${form.border_width} onInput=${function (e) { set('border_width', e.target.value); }} /></label>
+                            <label>${t('look.radius_input')}<input className="mm-input" type="number" min="0" max="40" value=${form.radius_input} onInput=${function (e) { set('radius_input', e.target.value); }} /></label>
+                            <label>${t('look.radius')}<input className="mm-input" type="number" min="0" max="40" value=${form.radius} onInput=${function (e) { set('radius', e.target.value); }} /></label>
+                            <label>${t('look.sidebar_width')}<input className="mm-input" type="number" min="220" max="380" value=${form.sidebar_width} onInput=${function (e) { set('sidebar_width', e.target.value); }} /></label>
                         </div>
                         <div className="mm-toolbar">
-                            <button className="mm-btn" type="button">نمونه دکمه</button>
-                            <button className="mm-btn mm-btn-primary" type="button">نمونه دکمه اصلی</button>
-                            <button className="mm-btn mm-btn-danger" type="button">نمونه دکمه خطر</button>
-                            <a href="#look-preview">نمونه لینک</a>
+                            <button className="mm-btn" type="button">${t('look.sample')}</button>
+                            <button className="mm-btn mm-btn-primary" type="button">${t('look.sample_primary')}</button>
+                            <button className="mm-btn mm-btn-danger" type="button">${t('look.sample_danger')}</button>
+                            <a href="#look-preview">${t('look.sample_link')}</a>
                         </div>
                         <button className="mm-btn mm-btn-primary" onClick=${function () {
-                            Api.post('settings', form).then(function () { props.notify('ظاهر پوسته ذخیره شد'); window.location.reload(); }).catch(function (e) { setErr(e.message); });
-                        }}>ذخیره</button>
+                            Api.post('settings', form).then(function () { props.notify(t('look.saved')); window.location.reload(); }).catch(function (e) { setErr(e.message); });
+                        }}>${t('users.save')}</button>
                     </div>
                 ` : null}
                 ${tab === 'menu' ? html`
                     <div className="mm-card mm-form">
-                        <label>حالت منو
+                        <label>${t('menu.mode')}
                             <${UI.SearchSelect} value=${form.menu_mode || 'offcanvas'} options=${[
-                                { value: 'offcanvas', label: 'همبرگری و آف‌کانواس' },
-                                { value: 'pinned', label: 'ثابت در کنار صفحه' }
+                                { value: 'offcanvas', label: t('menu.offcanvas') },
+                                { value: 'pinned', label: t('menu.pinned') }
                             ]} onChange=${function (v) { set('menu_mode', v); }} />
                         </label>
-                        ${flag('menu_search', 'جستجوی منو داخل پنل باشد')}
-                        ${flag('menu_icons', 'آیکون منو نمایش داده شود')}
+                        ${flag('menu_search', t('menu.search'))}
+                        ${flag('menu_icons', t('menu.icons'))}
                         <button className="mm-btn mm-btn-primary" onClick=${function () {
-                            Api.post('settings', form).then(function () { props.notify('تنظیمات منو ذخیره شد'); window.location.reload(); }).catch(function (e) { setErr(e.message); });
-                        }}>ذخیره</button>
+                            Api.post('settings', form).then(function () { props.notify(t('menu.saved')); window.location.reload(); }).catch(function (e) { setErr(e.message); });
+                        }}>${t('users.save')}</button>
                     </div>
                 ` : null}
                 ${tab === 'header' ? html`
                     <div className="mm-card mm-form">
-                        ${flag('header_updates', 'دکمه بروزرسانی')}
-                        ${flag('header_site', 'دکمه مشاهده سایت')}
-                        ${flag('header_theme', 'دکمه حالت شب')}
-                        ${flag('header_user', 'نام کاربر')}
+                        ${flag('header_updates', t('header.updates'))}
+                        ${flag('header_site', t('header.site'))}
+                        ${flag('header_theme', t('header.theme'))}
+                        ${flag('header_user', t('header.user'))}
                         <button className="mm-btn mm-btn-primary" onClick=${function () {
-                            Api.post('settings', form).then(function () { props.notify('تنظیمات نوار بالا ذخیره شد'); window.location.reload(); }).catch(function (e) { setErr(e.message); });
-                        }}>ذخیره</button>
+                            Api.post('settings', form).then(function () { props.notify(t('header.saved')); window.location.reload(); }).catch(function (e) { setErr(e.message); });
+                        }}>${t('users.save')}</button>
                     </div>
                 ` : null}
                 ${tab === 'modules' ? html`
@@ -1497,34 +1523,34 @@
                             }} /> ${mod.label}</label>`;
                         })}
                         <button className="mm-btn mm-btn-primary" onClick=${function () {
-                            Api.post('settings', form).then(function () { props.notify('ماژول‌ها ذخیره شد'); window.location.reload(); }).catch(function (e) { setErr(e.message); });
-                        }}>ذخیره</button>
+                            Api.post('settings', form).then(function () { props.notify(t('modules.saved')); window.location.reload(); }).catch(function (e) { setErr(e.message); });
+                        }}>${t('users.save')}</button>
                     </div>
                 ` : null}
                 ${tab === 'updates' ? html`
                     <div className="mm-card">
-                        <h3>نسخه و بروزرسانی</h3>
-                        <div>نسخه نصب‌شده: ${status.current}</div>
-                        <div className="mm-hint">نسخه گیت: ${status.remote || 'نامشخص'}</div>
-                        <div className="mm-hint">آخرین بررسی: ${status.checked_at || '—'}</div>
+                        <h3>${t('updates.section')}</h3>
+                        <div>${t('updates.installed', { version: status.current })}</div>
+                        <div className="mm-hint">${t('updates.git', { version: status.remote || t('updates.unknown') })}</div>
+                        <div className="mm-hint">${t('updates.checked', { time: status.checked_at || '—' })}</div>
                         ${status.error ? html`<div className="mm-hint">${status.error}</div>` : null}
                         <div className="mm-toolbar" style=${{ marginTop: '12px' }}>
                             <button className="mm-btn" onClick=${function () {
                                 Api.post('megamain/check', {}).then(setStatus).catch(function (e) { setErr(e.message); });
-                            }}>بررسی نسخه گیت</button>
+                            }}>${t('updates.check_git')}</button>
                             ${status.update_available ? html`<button className="mm-btn mm-btn-primary" onClick=${function () {
-                                Api.post('megamain/update', {}).then(function (res) { setStatus(res.version || res); props.notify('مگامین بروز شد'); }).catch(function (e) { setErr(e.message); });
-                            }}>بروزرسانی مگامین</button>` : html`<span className="mm-badge ok">به‌روز است</span>`}
+                                Api.post('megamain/update', {}).then(function (res) { setStatus(res.version || res); props.notify(t('updates.plugin_done')); }).catch(function (e) { setErr(e.message); });
+                            }}>${t('updates.update_plugin')}</button>` : html`<span className="mm-badge ok">${t('updates.current_ok')}</span>`}
                         </div>
                     </div>
                 ` : null}
                 ${tab === 'companions' ? html`
                     <div className="mm-card">
-                        <h3>هماهنگی افزونه‌ها و پوسته</h3>
+                        <h3>${t('companions.title')}</h3>
                         ${companions.map(function (item) {
                             return html`<div key=${item.id} style=${{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '8px 0', borderBottom: '1px solid var(--mm-line)' }}>
-                                <div><strong>${item.name}</strong><div className="mm-hint">${item.active ? 'فعال و هماهنگ' : (item.installed ? 'نصب شده و خاموش' : 'نصب نشده')}</div></div>
-                                ${item.active ? html`<button className="mm-btn" onClick=${function () { props.go(Api.sameOrigin(item.url), parseRouteFrom(item.url)); }}>باز کردن</button>` : null}
+                                <div><strong>${item.name}</strong><div className="mm-hint">${item.active ? t('companions.active') : (item.installed ? t('companions.off') : t('companions.missing'))}</div></div>
+                                ${item.active ? html`<button className="mm-btn" onClick=${function () { props.go(Api.sameOrigin(item.url), parseRouteFrom(item.url)); }}>${t('companions.open')}</button>` : null}
                             </div>`;
                         })}
                     </div>
@@ -1544,8 +1570,8 @@
         return html`
             <div>
                 <div className="mm-page-title">
-                    <h1>صفحه سازگار</h1>
-                    <a className="mm-btn" href=${Api.sameOrigin(props.url) + (String(props.url).indexOf('?') >= 0 ? '&' : '?') + 'megamain=off'}>باز کردن کلاسیک</a>
+                    <h1>${t('classic.title')}</h1>
+                    <a className="mm-btn" href=${Api.sameOrigin(props.url) + (String(props.url).indexOf('?') >= 0 ? '&' : '?') + 'megamain=off'}>${t('classic.open')}</a>
                 </div>
                 <iframe className="mm-classic" src=${src} title="classic-admin"></iframe>
             </div>

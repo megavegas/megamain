@@ -188,11 +188,25 @@
         'woocommerce/logo': 'fa-cart-shopping'
     };
 
+    function guessMenuIcon(id, title) {
+        var hay = (String(id || '') + ' ' + String(title || '')).toLowerCase();
+        if (hay.indexOf('inquiry') !== -1 || hay.indexOf('درخواست') !== -1) return 'fa-inbox';
+        if (hay.indexOf('portfolio') !== -1 || hay.indexOf('نمونه') !== -1) return 'fa-briefcase';
+        if (hay.indexOf('member') !== -1 || hay.indexOf('اعضا') !== -1) return 'fa-user-group';
+        if (hay.indexOf('event') !== -1 || hay.indexOf('رویداد') !== -1) return 'fa-calendar';
+        if (hay.indexOf('faq') !== -1 || hay.indexOf('پرسش') !== -1) return 'fa-circle-question';
+        if (hay.indexOf('elementor') !== -1 || hay.indexOf('megapb') !== -1) return 'fa-layer-group';
+        if (hay.indexOf('megawoo') !== -1 || hay.indexOf('مگاوو') !== -1) return 'fa-file-invoice';
+        return '';
+    }
+
     function menuIcon(item) {
         var icon = String((item && item.icon) || '');
         var id = String((item && item.id) || item || '').toLowerCase();
         var title = String((item && item.title) || '').toLowerCase();
         var generic = !icon || icon === 'none' || icon === 'div' || icon === 'dashicons-admin-generic' || icon.indexOf('data:') === 0;
+        var guessed = guessMenuIcon(id, title);
+        if (guessed) return guessed;
         if (!generic && DASH_ICONS[icon]) return DASH_ICONS[icon];
         var hay = id + ' ' + title + ' ' + icon.toLowerCase();
         if (hay.indexOf('index.php') !== -1 || hay.indexOf('dashboard') !== -1 || hay.indexOf('پیشخوان') !== -1) return 'fa-gauge';
@@ -412,7 +426,7 @@
 
         useEffect(function () {
             Api.get('bootstrap').then(function (res) {
-            if ((!res.menu || !res.menu.length) && boot.menu && boot.menu.length) {
+            if (boot.menu && boot.menu.length && (!res.menu || res.menu.length < boot.menu.length)) {
                 res.menu = boot.menu;
             }
             setData(res);

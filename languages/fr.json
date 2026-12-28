@@ -190,7 +190,7 @@
     "shell.auto": "Auto",
     "shell.rtl": "Droite à gauche",
     "shell.ltr": "Gauche à droite",
-    "shell.fonts": "Le persan utilise IRANSans, les titres anglais Impact et le texte anglais Arial. Les icônes sont uniquement Font Awesome Light.",
+    "shell.fonts": "Le texte persan et arabe utilise toujours IRANSans. Les titres anglais utilisent Impact et le texte anglais Arial. Les icônes sont uniquement Font Awesome Light.",
     "shell.saved": "Réglages du thème enregistrés",
     "shell.save": "Enregistrer",
     "look.themes": "Thèmes de couleurs",

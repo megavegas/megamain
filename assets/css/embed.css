@@ -31,24 +31,6 @@ body.megamain-embed button,
 body.megamain-embed input,
 body.megamain-embed select,
 body.megamain-embed textarea {
-    font-family: Arial, sans-serif !important;
-}
-
-html[lang^="fa"] body.megamain-embed,
-html[lang^="fa"] body.megamain-embed button,
-html[lang^="fa"] body.megamain-embed input,
-html[lang^="fa"] body.megamain-embed select,
-html[lang^="fa"] body.megamain-embed textarea,
-html[lang^="ar"] body.megamain-embed,
-html[lang^="ar"] body.megamain-embed button,
-html[lang^="ar"] body.megamain-embed input,
-html[lang^="ar"] body.megamain-embed select,
-html[lang^="ar"] body.megamain-embed textarea,
-html[lang^="ur"] body.megamain-embed,
-html[lang^="ur"] body.megamain-embed button,
-html[lang^="ur"] body.megamain-embed input,
-html[lang^="ur"] body.megamain-embed select,
-html[lang^="ur"] body.megamain-embed textarea {
     font-family: IRANSansX, Arial, sans-serif !important;
 }
 

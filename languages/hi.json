@@ -190,7 +190,7 @@
     "shell.auto": "ऑटो",
     "shell.rtl": "दाएँ से बाएँ",
     "shell.ltr": "बाएँ से दाएँ",
-    "shell.fonts": "फ़ारसी पाठ IRANSans, अंग्रेज़ी शीर्षक Impact और अंग्रेज़ी पाठ Arial। आइकन केवल Font Awesome Light।",
+    "shell.fonts": "फ़ारसी और अरबी पाठ हमेशा IRANSans में होता है। अंग्रेज़ी शीर्षक Impact और अंग्रेज़ी पाठ Arial रहते हैं। आइकन केवल Font Awesome Light।",
     "shell.saved": "थीम सेटिंग्स सहेजी गईं",
     "shell.save": "सहेजें",
     "look.themes": "रंग थीम",

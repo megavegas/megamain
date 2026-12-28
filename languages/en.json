@@ -190,7 +190,7 @@
     "shell.auto": "Auto",
     "shell.rtl": "Right to left",
     "shell.ltr": "Left to right",
-    "shell.fonts": "Persian text uses IRANSans, English titles use Impact, and English body text uses Arial. Icons are Font Awesome Light only.",
+    "shell.fonts": "Persian and Arabic text always uses IRANSans. English titles use Impact and English body text uses Arial. Icons are Font Awesome Light only.",
     "shell.saved": "Admin theme settings saved",
     "shell.save": "Save",
     "look.themes": "Color themes",

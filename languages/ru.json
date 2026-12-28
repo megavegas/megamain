@@ -190,7 +190,7 @@
     "shell.auto": "Авто",
     "shell.rtl": "Справа налево",
     "shell.ltr": "Слева направо",
-    "shell.fonts": "Персидский текст — IRANSans, английские заголовки — Impact, английский текст — Arial. Иконки только Font Awesome Light.",
+    "shell.fonts": "Персидский и арабский текст всегда набирается шрифтом IRANSans. Английские заголовки — Impact, английский текст — Arial. Иконки только Font Awesome Light.",
     "shell.saved": "Настройки темы сохранены",
     "shell.save": "Сохранить",
     "look.themes": "Цветовые темы",

@@ -11,12 +11,6 @@
     display: inline-block;
     min-width: 180px;
     margin: 4px 0;
-    font-family: Arial, sans-serif;
-}
-
-html[lang^="fa"] .mm-classic-dp,
-html[lang^="ar"] .mm-classic-dp,
-html[lang^="ur"] .mm-classic-dp {
     font-family: IRANSansX, Arial, sans-serif;
 }
 

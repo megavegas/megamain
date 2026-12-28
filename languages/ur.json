@@ -190,7 +190,7 @@
     "shell.auto": "خودکار",
     "shell.rtl": "دائیں سے بائیں",
     "shell.ltr": "بائیں سے دائیں",
-    "shell.fonts": "فارسی متن IRANSans، انگریزی عنوان Impact اور انگریزی متن Arial۔ آئیکن صرف Font Awesome Light۔",
+    "shell.fonts": "فارسی اور عربی متن ہمیشہ IRANSans میں ہوتا ہے۔ انگریزی عنوان Impact اور انگریزی متن Arial رہتا ہے۔ آئیکن صرف Font Awesome Light۔",
     "shell.saved": "تھیم ترتیبات محفوظ ہو گئیں",
     "shell.save": "محفوظ کریں",
     "look.themes": "رنگ تھیمز",

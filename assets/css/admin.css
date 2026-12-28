@@ -63,18 +63,9 @@ html, body.megamain-body {
     min-height: 100%;
     background: var(--mm-bg);
     color: var(--mm-text);
-    font-family: Arial, sans-serif;
+    font-family: IRANSansX, Arial, sans-serif;
     font-size: 13px;
     line-height: 1.45;
-}
-
-html[lang^="fa"] body.megamain-body,
-html[lang^="ar"] body.megamain-body,
-html[lang^="ur"] body.megamain-body,
-html[lang^="fa"],
-html[lang^="ar"],
-html[lang^="ur"] {
-    font-family: IRANSansX, Arial, sans-serif;
 }
 
 .mm-page-title h1,

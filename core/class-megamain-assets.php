@@ -145,7 +145,7 @@ class MegaMain_Assets
             'convert_urls' => false,
             'browser_spellcheck' => true,
             'content_css' => self::same_origin(includes_url('js/tinymce/skins/wordpress/wp-content.css')),
-            'content_style' => 'body{font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7} body.rtl,html[dir=rtl] body{font-family:IRANSans,IRANSansX,Tahoma,sans-serif}',
+            'content_style' => 'body{font-family:IRANSansX,Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7}',
         );
         $external = array();
         $megao = self::megao_active();
@@ -189,6 +189,10 @@ class MegaMain_Assets
         if (!empty($settings['content_css']) && is_array($settings['content_css'])) {
             $settings['content_css'] = implode(',', $settings['content_css']);
         }
+        $font_css = self::url('assets/css/fonts.css') . '?ver=' . MEGAMAIN_VERSION;
+        $content_css = isset($settings['content_css']) ? trim((string) $settings['content_css']) : '';
+        $settings['content_css'] = $content_css === '' ? $font_css : $content_css . ',' . $font_css;
+        $settings['content_style'] = 'body,body p,body li,body td,body th,body h1,body h2,body h3,body h4,body h5,body h6{font-family:IRANSansX,Arial,Helvetica,sans-serif} body{font-size:15px;line-height:1.7}';
         return array(
             'megao' => $megao,
             'base_url' => $base,

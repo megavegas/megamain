@@ -190,7 +190,7 @@
     "shell.auto": "خودکار",
     "shell.rtl": "راست به چپ",
     "shell.ltr": "چپ به راست",
-    "shell.fonts": "قلم فارسی ایران‌سنس است، عنوان انگلیسی Impact و متن انگلیسی Arial. آیکون‌ها فقط Font Awesome Light هستند.",
+    "shell.fonts": "نوشتار فارسی و عربی همیشه با ایران‌سنس است. عنوان انگلیسی Impact و متن انگلیسی Arial می‌ماند. آیکون‌ها فقط Font Awesome Light هستند.",
     "shell.saved": "تنظیمات پوسته ذخیره شد",
     "shell.save": "ذخیره",
     "look.themes": "تم رنگی",

@@ -361,5 +361,13 @@
     "date.prev": "ماه قبل",
     "date.next": "ماه بعد",
     "editor.trash": "انتقال به زباله‌دان",
-    "editor.trash_confirm": "این مورد به زباله‌دان منتقل شود؟"
+    "editor.trash_confirm": "این مورد به زباله‌دان منتقل شود؟",
+    "tran.translations": "ترجمه‌ها",
+    "tran.language": "زبان",
+    "tran.open": "باز کردن ویرایشگر ترجمه",
+    "tran.add": "افزودن ترجمه {language}",
+    "tran.created": "ترجمه ساخته شد.",
+    "tran.missing": "مگاترن فعال نیست.",
+    "tran.failed": "ترجمه ساخته نشد.",
+    "tran.bad_lang": "این زبان در مگاترن فعال نیست."
 }

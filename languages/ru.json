@@ -361,5 +361,13 @@
     "date.prev": "Предыдущий месяц",
     "date.next": "Следующий месяц",
     "editor.trash": "В корзину",
-    "editor.trash_confirm": "Переместить этот элемент в корзину?"
+    "editor.trash_confirm": "Переместить этот элемент в корзину?",
+    "tran.translations": "Переводы",
+    "tran.language": "Язык",
+    "tran.open": "Открыть редактор перевода",
+    "tran.add": "Добавить перевод: {language}",
+    "tran.created": "Перевод создан.",
+    "tran.missing": "megaTran не включён.",
+    "tran.failed": "Не удалось создать перевод.",
+    "tran.bad_lang": "Этот язык не включён в megaTran."
 }

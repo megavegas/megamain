@@ -61,6 +61,26 @@ megamain_live_assert($status === 200 && !empty($dash['cards']), 'dashboard cards
 
 list($status, $posts) = megamain_rest('GET', '/megamain/v1/posts');
 megamain_live_assert($status === 200 && isset($posts['items']), 'posts list');
+if (class_exists('\\MegaTran\\Settings')) {
+    megamain_live_assert(!empty($posts['megatran']['languages']) && !empty($posts['megatran']['current']), 'posts language filter');
+    if (!empty($posts['items'][0]['id'])) {
+        megamain_live_assert(!empty($posts['items'][0]['megatran']['flags']), 'posts translation flags');
+    }
+    $page_request = new WP_REST_Request('GET', '/megamain/v1/posts');
+    $page_request->set_param('type', 'page');
+    $page_response = rest_do_request($page_request);
+    $pages = $page_response->get_data();
+    megamain_live_assert($page_response->get_status() === 200 && !empty($pages['megatran']['languages']), 'pages language filter');
+    $term_request = new WP_REST_Request('GET', '/megamain/v1/terms');
+    $term_request->set_param('taxonomy', 'category');
+    $term_response = rest_do_request($term_request);
+    $status = $term_response->get_status();
+    $terms = $term_response->get_data();
+    megamain_live_assert($status === 200 && isset($terms['items']), 'category list');
+    if (!empty($terms['items'][0]['id'])) {
+        megamain_live_assert(!empty($terms['items'][0]['megatran']['flags']), 'category translation flags');
+    }
+}
 
 $created_id = 0;
 list($status, $created) = megamain_rest('POST', '/megamain/v1/posts', array(

@@ -361,5 +361,13 @@
     "date.prev": "Previous month",
     "date.next": "Next month",
     "editor.trash": "Move to trash",
-    "editor.trash_confirm": "Move this item to the trash?"
+    "editor.trash_confirm": "Move this item to the trash?",
+    "tran.translations": "Translations",
+    "tran.language": "Language",
+    "tran.open": "Open translation editor",
+    "tran.add": "Add {language} translation",
+    "tran.created": "Translation created.",
+    "tran.missing": "megaTran is not active.",
+    "tran.failed": "The translation could not be created.",
+    "tran.bad_lang": "This language is not enabled in megaTran."
 }

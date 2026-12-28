@@ -186,8 +186,10 @@ class MegaMain_Rest
         $per = min(50, max(1, (int) ($request->get_param('per_page') ? $request->get_param('per_page') : 20)));
         $status = $request->get_param('status') ? sanitize_key($request->get_param('status')) : 'any';
         $search = $request->get_param('search') ? sanitize_text_field($request->get_param('search')) : '';
+        $lang = $request->get_param('lang') ? sanitize_key($request->get_param('lang')) : '';
+        $tran = MegaMain_MegaTran::list_query_args($type, $lang);
 
-        $query = new WP_Query(array(
+        $args = array(
             'post_type' => $type,
             'post_status' => $status === 'any' ? array('publish', 'draft', 'pending', 'future', 'private') : $status,
             's' => $search,
@@ -195,14 +197,26 @@ class MegaMain_Rest
             'paged' => $page,
             'orderby' => 'date',
             'order' => 'DESC',
-        ));
+        );
+        if (!empty($tran['post__in'])) {
+            $args['post__in'] = $tran['post__in'];
+        }
+        $query = new WP_Query($args);
 
-        return rest_ensure_response(array(
+        $response = array(
             'items' => array_map(array($this, 'post_payload'), $query->posts),
             'total' => (int) $query->found_posts,
             'pages' => (int) $query->max_num_pages,
             'page' => $page,
-        ));
+        );
+        if (MegaMain_MegaTran::active()) {
+            $response['megatran'] = array(
+                'current' => isset($tran['lang']) ? $tran['lang'] : MegaMain_MegaTran::default_language(),
+                'default' => MegaMain_MegaTran::default_language(),
+                'languages' => MegaMain_MegaTran::languages(),
+            );
+        }
+        return rest_ensure_response($response);
     }
 
     public function get_post(WP_REST_Request $request)
@@ -225,6 +239,7 @@ class MegaMain_Rest
         $payload['comment_status'] = $post->comment_status;
         $payload['seo'] = $this->seo_payload($post->ID);
         $payload['builder'] = MegaMain_Builders::payload($post->ID);
+        $payload['megatran'] = MegaMain_MegaTran::post_info($post->ID);
         return rest_ensure_response($payload);
     }
 
@@ -306,7 +321,27 @@ class MegaMain_Rest
         $payload['comment_status'] = $post->comment_status;
         $payload['seo'] = $this->seo_payload($post->ID);
         $payload['builder'] = MegaMain_Builders::payload($post->ID);
+        $payload['megatran'] = MegaMain_MegaTran::post_info($post->ID);
         return rest_ensure_response($payload);
+    }
+
+    public function create_post_translation(WP_REST_Request $request)
+    {
+        $result = MegaMain_MegaTran::create_post_translation((int) $request['id'], (string) $request->get_param('lang'));
+        if (is_wp_error($result)) {
+            return $result;
+        }
+        return rest_ensure_response($result);
+    }
+
+    public function create_term_translation(WP_REST_Request $request)
+    {
+        $taxonomy = sanitize_key((string) $request->get_param('taxonomy'));
+        $result = MegaMain_MegaTran::create_term_translation((int) $request['id'], $taxonomy, (string) $request->get_param('lang'));
+        if (is_wp_error($result)) {
+            return $result;
+        }
+        return rest_ensure_response($result);
     }
 
     public function delete_post(WP_REST_Request $request)
@@ -1053,6 +1088,7 @@ class MegaMain_Rest
                 'slug' => $term->slug,
                 'count' => (int) $term->count,
                 'parent' => (int) $term->parent,
+                'megatran' => MegaMain_MegaTran::term_info((int) $term->term_id, $taxonomy),
             );
         }
         return rest_ensure_response(array('items' => $items, 'taxonomy' => $taxonomy));
@@ -1186,6 +1222,7 @@ class MegaMain_Rest
             'date_iso' => $post->post_date,
             'link' => get_permalink($post),
             'edit' => get_edit_post_link($post->ID, 'raw'),
+            'megatran' => MegaMain_MegaTran::post_info($post->ID),
         );
     }
 

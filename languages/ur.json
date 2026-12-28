@@ -361,5 +361,13 @@
     "date.prev": "پچھلا مہینہ",
     "date.next": "اگلا مہینہ",
     "editor.trash": "ردی میں ڈالیں",
-    "editor.trash_confirm": "اس آئٹم کو ردی میں ڈالیں؟"
+    "editor.trash_confirm": "اس آئٹم کو ردی میں ڈالیں؟",
+    "tran.translations": "تراجم",
+    "tran.language": "زبان",
+    "tran.open": "ترجمہ ایڈیٹر کھولیں",
+    "tran.add": "{language} ترجمہ شامل کریں",
+    "tran.created": "ترجمہ بن گیا۔",
+    "tran.missing": "میگا ٹرین فعال نہیں ہے۔",
+    "tran.failed": "ترجمہ نہیں بن سکا۔",
+    "tran.bad_lang": "یہ زبان میگا ٹرین میں فعال نہیں ہے۔"
 }

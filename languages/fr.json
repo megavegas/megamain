@@ -361,5 +361,13 @@
     "date.prev": "Mois précédent",
     "date.next": "Mois suivant",
     "editor.trash": "Mettre à la corbeille",
-    "editor.trash_confirm": "Mettre cet élément à la corbeille ?"
+    "editor.trash_confirm": "Mettre cet élément à la corbeille ?",
+    "tran.translations": "Traductions",
+    "tran.language": "Langue",
+    "tran.open": "Ouvrir l’éditeur de traduction",
+    "tran.add": "Ajouter la traduction {language}",
+    "tran.created": "Traduction créée.",
+    "tran.missing": "megaTran n’est pas actif.",
+    "tran.failed": "La traduction n’a pas pu être créée.",
+    "tran.bad_lang": "Cette langue n’est pas activée dans megaTran."
 }

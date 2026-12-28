@@ -66,9 +66,16 @@ megamain_assert(is_readable($root . '/core/class-megamain-updater.php'), 'update
 megamain_assert(is_readable($root . '/assets/js/tinymce-bridge.js'), 'tinymce bridge');
 megamain_assert(is_readable($root . '/assets/js/embed.js'), 'embed bridge');
 megamain_assert(is_readable($root . '/core/class-megamain-companions.php'), 'companions core');
+megamain_assert(is_readable($root . '/core/class-megamain-megatran.php'), 'megatran bridge');
+megamain_assert(is_readable($root . '/modules/megatran/module.php'), 'megatran module');
+foreach (array('fa', 'ar', 'en', 'fr', 'ru', 'hi', 'ur') as $lang) {
+    $catalog = json_decode((string) file_get_contents($root . '/languages/' . $lang . '.json'), true);
+    megamain_assert(is_array($catalog) && isset($catalog['tran.open']) && isset($catalog['tran.translations']), 'megatran strings ' . $lang);
+}
 megamain_assert(is_readable($root . '/modules/companions/module.php'), 'companions module');
 megamain_assert(strpos($app, "t('editor.content')") !== false && strpos($app, "t('editor.seo')") !== false && strpos($app, "t('editor.display')") !== false, 'editor tabs');
 megamain_assert(strpos($app, 'TinyBox') !== false, 'tinymce editor ui');
+megamain_assert(strpos($app, 'TranFlags') !== false && strpos($app, 'megatran/posts/') !== false && strpos($app, "t('tran.open')") !== false, 'megatran editor and list ui');
 megamain_assert(strpos($app, 'mm-sidebar .mm-search input') !== false && strpos($app, 'itemIsCurrent') !== false, 'offcanvas menu search');
 megamain_assert(strpos($app, 'نمای کلاسیک') === false, 'classic view button removed');
 $menuPhp = file_get_contents($root . '/includes/class-megamain-menu.php');

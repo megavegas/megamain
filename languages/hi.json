@@ -361,5 +361,13 @@
     "date.prev": "पिछला महीना",
     "date.next": "अगला महीना",
     "editor.trash": "ट्रैश में भेजें",
-    "editor.trash_confirm": "इस आइटम को ट्रैश में भेजें?"
+    "editor.trash_confirm": "इस आइटम को ट्रैश में भेजें?",
+    "tran.translations": "अनुवाद",
+    "tran.language": "भाषा",
+    "tran.open": "अनुवाद संपादक खोलें",
+    "tran.add": "{language} अनुवाद जोड़ें",
+    "tran.created": "अनुवाद बन गया।",
+    "tran.missing": "megaTran सक्रिय नहीं है।",
+    "tran.failed": "अनुवाद नहीं बन सका।",
+    "tran.bad_lang": "यह भाषा megaTran में चालू नहीं है।"
 }

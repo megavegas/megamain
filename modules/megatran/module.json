@@ -1,0 +1,7 @@
+{
+    "id": "megatran",
+    "title": "megaTran",
+    "description": "Translation flags and language filter for posts, pages, and terms.",
+    "enabled": true,
+    "independent": true
+}

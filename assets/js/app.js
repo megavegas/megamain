@@ -639,7 +639,7 @@
         if (route.screen === 'plugins') return html`<${Plugins} notify=${props.notify} />`;
         if (route.screen === 'themes') return html`<${Themes} notify=${props.notify} />`;
         if (route.screen === 'settings') return html`<${Settings} notify=${props.notify} />`;
-        if (route.screen === 'terms') return html`<${Terms} taxonomy=${route.taxonomy || 'category'} notify=${props.notify} />`;
+        if (route.screen === 'terms') return html`<${Terms} taxonomy=${route.taxonomy || 'category'} notify=${props.notify} go=${props.go} />`;
         return html`<${Classic} url=${route.url || window.location.href} />`;
     }
 
@@ -694,6 +694,7 @@
                             return html`<tr key=${row.id} onClick=${function () { props.onRow && props.onRow(row); }} style=${{ cursor: props.onRow ? 'pointer' : 'default' }}>
                                 ${props.cols.map(function (c) {
                                     var val = row[c.key];
+                                    if (c.render) return html`<td key=${c.key}>${c.render(row)}</td>`;
                                     return html`<td key=${c.key}>${c.key === 'status' ? html`<${UI.Badge} status=${val} label=${statusLabel(val)} />` : (val || (c.key === 'title' ? t('untitled') : val))}</td>`;
                                 })}
                             </tr>`;
@@ -704,6 +705,39 @@
         `;
     }
 
+    function TranFlags(props) {
+        var info = props.info;
+        var flags = info && info.flags ? info.flags : [];
+        if (!flags.length) return null;
+        return html`<div className="mm-tran-flags" onClick=${function (e) { e.stopPropagation(); }}>
+            ${flags.map(function (flag) {
+                var label = flag.state === 'missing' ? '+' : String(flag.code || '').toUpperCase();
+                var title = flag.state === 'missing' ? t('tran.add', { language: flag.native }) : flag.native;
+                if (flag.state === 'current') {
+                    return html`<span className="mm-tran-flag is-current" title=${title} key=${flag.code}><img src=${flag.flag} alt="" /> ${label}</span>`;
+                }
+                return html`<button type="button" className=${'mm-tran-flag ' + (flag.state === 'ready' ? 'is-ready' : 'is-missing')} title=${title} key=${flag.code} disabled=${!!props.busy} onClick=${function () { props.onPick && props.onPick(flag); }}>
+                    <img src=${flag.flag} alt="" /> ${label}
+                </button>`;
+            })}
+        </div>`;
+    }
+
+    function openTranslation(props, flag, kind) {
+        if (!flag) return;
+        if (flag.state === 'ready' && flag.edit) {
+            if (kind === 'term') {
+                props.go(Api.sameOrigin(flag.edit), { screen: 'classic', url: flag.edit });
+                return;
+            }
+            var type = props.type || 'post';
+            props.go(Api.sameOrigin(flag.edit), { screen: type === 'page' || type === 'post' ? 'editor' : 'classic', id: flag.id, post_type: type, url: flag.edit });
+            return;
+        }
+        if (flag.state !== 'missing' || !props.create) return;
+        props.create(flag);
+    }
+
     function PostList(props) {
         var type = props.type;
         var _a = useState([]), items = _a[0], setItems = _a[1];
@@ -712,16 +746,21 @@
         var _d = useState(1), page = _d[0], setPage = _d[1];
         var _e = useState(1), pages = _e[0], setPages = _e[1];
         var _f = useState(''), err = _f[0], setErr = _f[1];
+        var _g = useState(''), lang = _g[0], setLang = _g[1];
+        var _h = useState(null), tran = _h[0], setTran = _h[1];
+        var _i = useState(false), busy = _i[0], setBusy = _i[1];
 
         function load() {
-            var qs = 'posts?type=' + encodeURIComponent(type) + '&status=' + encodeURIComponent(status) + '&page=' + page + '&search=' + encodeURIComponent(search);
+            var qs = 'posts?type=' + encodeURIComponent(type) + '&status=' + encodeURIComponent(status) + '&page=' + page + '&search=' + encodeURIComponent(search) + '&lang=' + encodeURIComponent(lang);
             setErr('');
             Api.get(qs).then(function (res) {
                 setItems(res.items || []);
                 setPages(res.pages || 1);
+                setTran(res.megatran || null);
+                if (res.megatran && res.megatran.current && res.megatran.current !== lang) setLang(res.megatran.current);
             }).catch(function (e) { setErr(e.message); });
         }
-        useEffect(load, [type, status, page]);
+        useEffect(load, [type, status, page, lang]);
 
         return html`
             <div>
@@ -734,13 +773,29 @@
                 <div className="mm-toolbar">
                     <input className="mm-input" style=${{ maxWidth: '240px' }} value=${search} placeholder=${t('list.search')} onInput=${function (e) { setSearch(e.target.value); }} />
                     <div style=${{ minWidth: '200px' }}><${UI.SearchSelect} value=${status} options=${statusOpts()} onChange=${function (v) { setStatus(v); setPage(1); }} /></div>
+                    ${tran && tran.languages && tran.languages.length ? html`<div style=${{ minWidth: '180px' }}><${UI.SearchSelect} value=${lang || tran.current} options=${tran.languages.map(function (item) { return { value: item.code, label: item.native }; })} onChange=${function (v) { setLang(v); setPage(1); }} /></div>` : null}
                     <button className="mm-btn" onClick=${function () { setPage(1); load(); }}>${t('list.apply')}</button>
                 </div>
                 ${err ? html`<div className="mm-card">${err}</div>` : html`
                     <div className="mm-card">
                         <${SimpleTable}
                             rows=${items}
-                            cols=${[{ key: 'title', label: t('col.title') }, { key: 'author', label: t('col.author') }, { key: 'status', label: t('col.status') }, { key: 'date', label: t('col.date') }]}
+                            cols=${[{ key: 'title', label: t('col.title') }, { key: 'author', label: t('col.author') }, { key: 'status', label: t('col.status') }, { key: 'date', label: t('col.date') }].concat(tran ? [{ key: 'megatran', label: t('tran.translations'), render: function (row) {
+                                return html`<${TranFlags} info=${row.megatran} busy=${busy} onPick=${function (flag) {
+                                    openTranslation({
+                                        type: type,
+                                        go: props.go,
+                                        create: function (picked) {
+                                            setBusy(true);
+                                            Api.post('megatran/posts/' + row.id, { lang: picked.code }).then(function (res) {
+                                                setBusy(false);
+                                                props.notify(t('tran.created'));
+                                                props.go(Api.sameOrigin(res.edit), { screen: res.type === 'page' || res.type === 'post' ? 'editor' : 'classic', id: res.id, post_type: res.type, url: res.edit });
+                                            }).catch(function (e) { setBusy(false); setErr(e.message); });
+                                        }
+                                    }, flag, 'post');
+                                } } />`;
+                            } }] : [])}
                             onRow=${function (row) { props.go(Api.sameOrigin(row.edit), { screen: row.type === 'post' || row.type === 'page' ? 'editor' : 'classic', id: row.id, post_type: row.type, url: row.edit }); }}
                         />
                         <div className="mm-toolbar" style=${{ marginTop: '12px' }}>
@@ -792,6 +847,8 @@
         var _g = useState((boot.pageBuilder && boot.pageBuilder.id) || 'none'), builderId = _g[0], setBuilderId = _g[1];
         var _h = useState((boot.pageBuilder && boot.pageBuilder.label) || ''), builderLabel = _h[0], setBuilderLabel = _h[1];
         var _i = useState(''), builderUrl = _i[0], setBuilderUrl = _i[1];
+        var _j = useState(null), tran = _j[0], setTran = _j[1];
+        var _k = useState(false), tranBusy = _k[0], setTranBusy = _k[1];
         var useBuilder = type === 'page' && builderId && builderId !== 'none';
 
         function pullEditors(current) {
@@ -813,6 +870,7 @@
         useEffect(function () {
             if (!id) {
                 setForm({ title: '', content: '', excerpt: '', status: 'draft', type: type, date: '', slug: '', comment_status: 'open', seo: emptySeo() });
+                setTran(null);
                 setReady(true);
                 return;
             }
@@ -838,6 +896,7 @@
                     setBuilderLabel(res.builder.label || '');
                     setBuilderUrl(res.builder.url || '');
                 }
+                setTran(res.megatran || null);
                 setReady(true);
             }).catch(function (e) { setErr(e.message); setReady(true); });
         }, [id]);
@@ -865,6 +924,7 @@
             var req = id ? Api.post('posts/' + id, payload) : Api.post('posts', payload);
             req.then(function (res) {
                 props.notify(t('editor.saved'));
+                if (res.megatran) setTran(res.megatran);
                 var nextUrl = res.builder && res.builder.url ? res.builder.url : builderUrl;
                 if (openBuilder && nextUrl) {
                     window.location.href = Api.sameOrigin(nextUrl);
@@ -897,6 +957,28 @@
                 </div>
                 ${!ready ? html`<div className="mm-card">${t('editor.loading')}</div>` : html`
                 <div className="mm-card mm-form">
+                    ${id && tran && tran.flags && tran.flags.length ? html`
+                        <div className="mm-tran-box">
+                            <div className="mm-tran-head">
+                                <strong>${t('tran.language')}:</strong> ${tran.language_name || tran.language}
+                                <button type="button" className="mm-btn" onClick=${function () { props.go(Api.sameOrigin(tran.editor_url), { screen: 'classic', url: tran.editor_url }); }}>${t('tran.open')}</button>
+                            </div>
+                            <${TranFlags} info=${tran} busy=${tranBusy} onPick=${function (flag) {
+                                openTranslation({
+                                    type: type,
+                                    go: props.go,
+                                    create: function (picked) {
+                                        setTranBusy(true);
+                                        Api.post('megatran/posts/' + id, { lang: picked.code }).then(function (res) {
+                                            setTranBusy(false);
+                                            props.notify(t('tran.created'));
+                                            props.go(Api.sameOrigin(res.edit), { screen: 'editor', id: res.id, post_type: res.type || type });
+                                        }).catch(function (e) { setTranBusy(false); setErr(e.message); });
+                                    }
+                                }, flag, 'post');
+                            }} />
+                        </div>
+                    ` : null}
                     <div className="mm-form" style=${{ display: tab === 'content' ? 'grid' : 'none' }}>
                         <label>${t('col.title')}<input className="mm-input" value=${form.title} onInput=${function (e) { setForm(Object.assign({}, form, { title: e.target.value })); }} /></label>
                         ${useBuilder ? html`
@@ -1186,8 +1268,10 @@
         var _a = useState([]), items = _a[0], setItems = _a[1];
         var _b = useState(''), name = _b[0], setName = _b[1];
         var _c = useState(''), err = _c[0], setErr = _c[1];
+        var _d = useState(false), busy = _d[0], setBusy = _d[1];
         function load() { Api.get('terms?taxonomy=' + encodeURIComponent(tax)).then(function (res) { setItems(res.items || []); }).catch(function (e) { setErr(e.message); }); }
         useEffect(load, [tax]);
+        var hasTran = items.some(function (item) { return item.megatran && item.megatran.flags && item.megatran.flags.length; });
         return html`
             <div>
                 <div className="mm-page-title"><h1>${tax === 'post_tag' ? t('terms.tags') : t('terms.categories')}</h1></div>
@@ -1199,7 +1283,22 @@
                 </div>
                 ${err ? html`<div className="mm-card">${err}</div>` : null}
                 <div className="mm-card">
-                    <${SimpleTable} rows=${items} cols=${[{ key: 'name', label: t('col.name') }, { key: 'slug', label: t('col.slug') }, { key: 'count', label: t('col.count') }]} />
+                    <${SimpleTable} rows=${items} cols=${[{ key: 'name', label: t('col.name') }, { key: 'slug', label: t('col.slug') }, { key: 'count', label: t('col.count') }].concat(hasTran ? [{ key: 'megatran', label: t('tran.translations'), render: function (row) {
+                        return html`<${TranFlags} info=${row.megatran} busy=${busy} onPick=${function (flag) {
+                            openTranslation({
+                                go: props.go,
+                                create: function (picked) {
+                                    setBusy(true);
+                                    Api.post('megatran/terms/' + row.id, { lang: picked.code, taxonomy: tax }).then(function (res) {
+                                        setBusy(false);
+                                        props.notify(t('tran.created'));
+                                        if (res.edit) props.go(Api.sameOrigin(res.edit), { screen: 'classic', url: res.edit });
+                                        else load();
+                                    }).catch(function (e) { setBusy(false); setErr(e.message); });
+                                }
+                            }, flag, 'term');
+                        } } />`;
+                    } }] : [])} />
                 </div>
             </div>
         `;

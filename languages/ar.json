@@ -361,5 +361,13 @@
     "date.prev": "الشهر السابق",
     "date.next": "الشهر التالي",
     "editor.trash": "نقل إلى المهملات",
-    "editor.trash_confirm": "هل تريد نقل هذا العنصر إلى المهملات؟"
+    "editor.trash_confirm": "هل تريد نقل هذا العنصر إلى المهملات؟",
+    "tran.translations": "الترجمات",
+    "tran.language": "اللغة",
+    "tran.open": "فتح محرر الترجمة",
+    "tran.add": "إضافة ترجمة {language}",
+    "tran.created": "تم إنشاء الترجمة.",
+    "tran.missing": "ميغا تران غير مفعّل.",
+    "tran.failed": "تعذر إنشاء الترجمة.",
+    "tran.bad_lang": "هذه اللغة غير مفعّلة في ميغا تران."
 }

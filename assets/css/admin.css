@@ -713,6 +713,51 @@ html.dark .mm-media-item img {
     padding: 0;
 }
 .mm-tabs { margin-bottom: 10px; flex-wrap: wrap; }
+.mm-tran-box {
+    display: grid;
+    gap: 8px;
+    padding: 8px 0 2px;
+    border-bottom: var(--mm-border-w) solid var(--mm-line);
+}
+.mm-tran-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.mm-tran-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+.mm-tran-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--mm-line);
+    background: var(--mm-btn-bg);
+    color: var(--mm-text);
+    border-radius: var(--mm-radius-input);
+    padding: 2px 6px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer;
+}
+.mm-tran-flag img {
+    width: 16px;
+    height: 12px;
+    object-fit: cover;
+    border-radius: 2px;
+}
+.mm-tran-flag.is-current {
+    border-color: var(--mm-brand);
+    background: var(--mm-brand-soft);
+    cursor: default;
+}
+.mm-tran-flag.is-missing { border-style: dashed; }
+.mm-tran-flag:disabled { opacity: .55; cursor: wait; }
 
 @media (min-width: 1025px) {
     .mm-app.menu-pinned .mm-sidebar,

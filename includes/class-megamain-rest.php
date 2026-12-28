@@ -667,6 +667,7 @@ class MegaMain_Rest
             'header_user' => $plugin['header_user'],
             'show_version' => $plugin['show_version'],
             'jalali' => $plugin['jalali'],
+            'theme_presets' => MegaMain_Look::presets(),
             'siteurl' => get_option('siteurl'),
             'home' => get_option('home'),
             'WPLANG' => get_option('WPLANG'),
@@ -681,7 +682,22 @@ class MegaMain_Rest
             'module_choices' => $this->module_choices(),
             'role_choices' => $this->role_options(),
             'version' => MegaMain_Updater::status(false),
-        ));
+        ) + $this->look_payload($plugin));
+    }
+
+    private function look_payload($plugin)
+    {
+        $payload = array(
+            'theme_preset' => isset($plugin['theme_preset']) ? $plugin['theme_preset'] : 'blue',
+            'link_underline' => isset($plugin['link_underline']) ? $plugin['link_underline'] : '0',
+        );
+        foreach (MegaMain_Look::color_keys() as $key) {
+            $payload[$key] = $plugin[$key];
+        }
+        foreach (MegaMain_Look::int_keys() as $key => $range) {
+            $payload[$key] = (int) $plugin[$key];
+        }
+        return $payload;
     }
 
     public function save_settings(WP_REST_Request $request)
@@ -739,6 +755,7 @@ class MegaMain_Rest
             $plugin['disabled_modules'] = array_values(array_filter(array_map('sanitize_key', $disabled)));
         }
         $plugin = $this->save_shell_settings($plugin, $request);
+        $plugin = MegaMain_Look::save($plugin, $request);
         update_option(MEGAMAIN_OPTION, $plugin);
 
         return $this->get_settings();
@@ -962,18 +979,6 @@ class MegaMain_Rest
         $defaults = MegaMain_Plugin::defaults();
         if ($request->get_param('theme_mode') !== null) {
             $plugin['theme_mode'] = MegaMain_Plugin::choice($request->get_param('theme_mode'), array('remember', 'light', 'dark', 'system'), $defaults['theme_mode']);
-        }
-        foreach (array('brand_color', 'light_bg', 'light_card', 'dark_bg', 'dark_card') as $color_key) {
-            if ($request->get_param($color_key) !== null) {
-                $fallback = !empty($plugin[$color_key]) ? $plugin[$color_key] : $defaults[$color_key];
-                $plugin[$color_key] = MegaMain_Plugin::sanitize_color($request->get_param($color_key), $fallback);
-            }
-        }
-        if ($request->get_param('radius') !== null) {
-            $plugin['radius'] = MegaMain_Plugin::clamp_int($request->get_param('radius'), 0, 32, $defaults['radius']);
-        }
-        if ($request->get_param('sidebar_width') !== null) {
-            $plugin['sidebar_width'] = MegaMain_Plugin::clamp_int($request->get_param('sidebar_width'), 220, 380, $defaults['sidebar_width']);
         }
         if ($request->get_param('direction') !== null) {
             $plugin['direction'] = MegaMain_Plugin::choice($request->get_param('direction'), array('auto', 'rtl', 'ltr'), $defaults['direction']);

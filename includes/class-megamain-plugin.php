@@ -59,7 +59,7 @@ class MegaMain_Plugin
             'header_user' => '1',
             'show_version' => '1',
             'jalali' => '1',
-        );
+        ) + MegaMain_Look::defaults();
     }
 
     public static function activate()
@@ -91,7 +91,7 @@ class MegaMain_Plugin
         if (!is_array($settings['disabled_modules'])) {
             $settings['disabled_modules'] = array();
         }
-        return $settings;
+        return MegaMain_Look::hydrate($settings, $saved);
     }
 
     public static function shell()
@@ -200,26 +200,7 @@ class MegaMain_Plugin
 
     public static function shell_css()
     {
-        $shell = self::shell();
-        $brand = self::sanitize_color($shell['brand_color'], '#465fff');
-        $light_bg = self::sanitize_color($shell['light_bg'], '#f9fafb');
-        $light_card = self::sanitize_color($shell['light_card'], '#ffffff');
-        $dark_bg = self::sanitize_color($shell['dark_bg'], '#000000');
-        $dark_card = self::sanitize_color($shell['dark_card'], '#0a0a0a');
-        $radius = self::clamp_int($shell['radius'], 0, 32, 16);
-        $width = self::clamp_int($shell['sidebar_width'], 220, 380, 290);
-        $soft = self::soft_color($brand);
-        return ':root{--mm-brand:' . $brand . ';--mm-brand-soft:' . $soft . ';--mm-bg:' . $light_bg . ';--mm-card:' . $light_card . ';--mm-sidebar:' . $light_card . ';--mm-radius:' . $radius . 'px;--mm-sidebar-w:' . $width . 'px;}'
-            . 'html.dark{--mm-bg:' . $dark_bg . ';--mm-card:' . $dark_card . ';--mm-sidebar:' . $dark_bg . ';--mm-brand-soft:#1a1a1a;}';
-    }
-
-    private static function soft_color($hex)
-    {
-        $hex = ltrim($hex, '#');
-        $r = hexdec(substr($hex, 0, 2));
-        $g = hexdec(substr($hex, 2, 2));
-        $b = hexdec(substr($hex, 4, 2));
-        return 'rgba(' . $r . ',' . $g . ',' . $b . ',0.14)';
+        return MegaMain_Look::css(self::settings());
     }
 
     public static function is_rtl()

@@ -1205,12 +1205,64 @@
     function ColorField(props) {
         return html`
             <label>${props.label}
-                <span className="mm-color">
-                    <input type="color" value=${props.value || '#000000'} onInput=${function (e) { props.onChange(e.target.value); }} />
-                    <input className="mm-input" value=${props.value || ''} onInput=${function (e) { props.onChange(e.target.value); }} />
-                </span>
+                <${UI.ColorPicker} value=${props.value || '#000000'} onChange=${props.onChange} />
             </label>
         `;
+    }
+
+    function lookPrefix(mode) {
+        return mode === 'dark' ? 'dark_' : 'light_';
+    }
+
+    function applyLookPreview(form, mode) {
+        var root = document.documentElement;
+        var prefix = lookPrefix(mode);
+        var map = {
+            '--mm-bg': prefix + 'bg',
+            '--mm-card': prefix + 'card',
+            '--mm-text': prefix + 'text',
+            '--mm-muted': prefix + 'muted',
+            '--mm-sidebar': prefix + 'sidebar',
+            '--mm-header': prefix + 'header',
+            '--mm-line': prefix + 'line',
+            '--mm-link': prefix + 'link',
+            '--mm-link-hover': prefix + 'link_hover',
+            '--mm-input-bg': prefix + 'input_bg',
+            '--mm-input-text': prefix + 'input_text',
+            '--mm-input-border': prefix + 'input_border',
+            '--mm-btn-bg': prefix + 'btn_bg',
+            '--mm-btn-text': prefix + 'btn_text',
+            '--mm-btn-border': prefix + 'btn_border',
+            '--mm-btn-primary': prefix + 'btn_primary_bg',
+            '--mm-btn-primary-text': prefix + 'btn_primary_text',
+            '--mm-btn-danger': prefix + 'btn_danger_bg',
+            '--mm-btn-danger-text': prefix + 'btn_danger_text',
+            '--mm-brand': 'brand_color',
+            '--mm-success': 'success_color',
+            '--mm-danger': 'danger_color',
+            '--mm-warn': 'warn_color'
+        };
+        Object.keys(map).forEach(function (cssKey) {
+            if (form[map[cssKey]]) root.style.setProperty(cssKey, form[map[cssKey]]);
+        });
+        root.style.setProperty('--mm-radius', (parseInt(form.radius, 10) || 0) + 'px');
+        root.style.setProperty('--mm-radius-btn', (parseInt(form.radius_btn, 10) || 0) + 'px');
+        root.style.setProperty('--mm-radius-input', (parseInt(form.radius_input, 10) || 0) + 'px');
+        root.style.setProperty('--mm-border-w', (parseInt(form.border_width, 10) || 0) + 'px');
+        root.style.setProperty('--mm-sidebar-w', (parseInt(form.sidebar_width, 10) || 290) + 'px');
+        root.style.setProperty('--mm-link-decoration', flagChecked(form.link_underline) ? 'underline' : 'none');
+        root.classList.toggle('dark', mode === 'dark');
+    }
+
+    function clearLookPreview() {
+        var root = document.documentElement;
+        [
+            '--mm-bg', '--mm-card', '--mm-text', '--mm-muted', '--mm-sidebar', '--mm-header', '--mm-line',
+            '--mm-link', '--mm-link-hover', '--mm-input-bg', '--mm-input-text', '--mm-input-border',
+            '--mm-btn-bg', '--mm-btn-text', '--mm-btn-border', '--mm-btn-primary', '--mm-btn-primary-text',
+            '--mm-btn-danger', '--mm-btn-danger-text', '--mm-brand', '--mm-success', '--mm-danger', '--mm-warn',
+            '--mm-radius', '--mm-radius-btn', '--mm-radius-input', '--mm-border-w', '--mm-sidebar-w', '--mm-link-decoration'
+        ].forEach(function (key) { root.style.removeProperty(key); });
     }
 
     function MegaMainSettings(props) {
@@ -1219,14 +1271,39 @@
         var _c = useState(''), err = _c[0], setErr = _c[1];
         var _d = useState([]), companions = _d[0], setCompanions = _d[1];
         var _e = useState('shell'), tab = _e[0], setTab = _e[1];
+        var _f = useState(document.documentElement.classList.contains('dark') ? 'dark' : 'light'), lookMode = _f[0], setLookMode = _f[1];
         useEffect(function () {
             Api.get('settings').then(setForm).catch(function (e) { setErr(e.message); });
             Api.get('megamain').then(setStatus).catch(function (e) { setErr(e.message); });
             Api.get('bootstrap').then(function (res) { setCompanions(res.companions || []); }).catch(function () { setCompanions([]); });
         }, []);
+        useEffect(function () {
+            if (tab === 'look' && form) applyLookPreview(form, lookMode);
+            else {
+                clearLookPreview();
+                document.documentElement.classList.toggle('dark', initialDark());
+            }
+            return function () {
+                clearLookPreview();
+            };
+        }, [tab, form, lookMode]);
         if (err) return html`<div className="mm-card">${err}</div>`;
         if (!form || !status) return html`<div className="mm-card">در حال خواندن تنظیمات پوسته ادمین…</div>`;
-        function set(key, value) { setForm(Object.assign({}, form, (function () { var n = {}; n[key] = value; return n; })())); }
+        function set(key, value) {
+            var next = Object.assign({}, form);
+            next[key] = value;
+            if (key !== 'theme_preset' && (key.indexOf('light_') === 0 || key.indexOf('dark_') === 0 || key === 'brand_color' || key === 'success_color' || key === 'danger_color' || key === 'warn_color')) {
+                next.theme_preset = 'custom';
+            }
+            setForm(next);
+        }
+        function applyPreset(preset) {
+            setForm(Object.assign({}, form, preset.colors || {}, { theme_preset: preset.id }));
+        }
+        function color(key, label) {
+            return html`<${ColorField} label=${label} value=${form[key]} onChange=${function (v) { set(key, v); }} />`;
+        }
+        var modePrefix = lookPrefix(lookMode);
         function flag(key, label) {
             return html`<label><input type="checkbox" checked=${flagChecked(form[key])} onChange=${function (e) { set(key, e.target.checked ? '1' : '0'); }} /> ${label}</label>`;
         }
@@ -1277,13 +1354,79 @@
                 ` : null}
                 ${tab === 'look' ? html`
                     <div className="mm-card mm-form">
-                        <${ColorField} label="رنگ اصلی" value=${form.brand_color} onChange=${function (v) { set('brand_color', v); }} />
-                        <${ColorField} label="پس‌زمینه روشن" value=${form.light_bg} onChange=${function (v) { set('light_bg', v); }} />
-                        <${ColorField} label="کارت روشن" value=${form.light_card} onChange=${function (v) { set('light_card', v); }} />
-                        <${ColorField} label="پس‌زمینه شب" value=${form.dark_bg} onChange=${function (v) { set('dark_bg', v); }} />
-                        <${ColorField} label="کارت شب" value=${form.dark_card} onChange=${function (v) { set('dark_card', v); }} />
-                        <label>گردی گوشه‌ها<input className="mm-input" type="number" min="0" max="32" value=${form.radius} onInput=${function (e) { set('radius', e.target.value); }} /></label>
-                        <label>عرض منو<input className="mm-input" type="number" min="220" max="380" value=${form.sidebar_width} onInput=${function (e) { set('sidebar_width', e.target.value); }} /></label>
+                        <div className="mm-look-section">
+                            <h3>تم رنگی</h3>
+                            <div className="mm-presets">
+                                ${(form.theme_presets || []).map(function (preset) {
+                                    var colors = preset.colors || {};
+                                    return html`<button type="button" className=${'mm-preset' + (form.theme_preset === preset.id ? ' is-active' : '')} onClick=${function () { applyPreset(preset); }}>
+                                        <span className="mm-preset-swatches">
+                                            <i style=${{ background: colors.brand_color }}></i>
+                                            <i style=${{ background: colors.light_bg }}></i>
+                                            <i style=${{ background: colors.light_card }}></i>
+                                            <i style=${{ background: colors.dark_bg }}></i>
+                                        </span>
+                                        ${preset.label}
+                                    </button>`;
+                                })}
+                            </div>
+                            <label>رنگ‌هایی که الان ویرایش می‌شوند
+                                <${UI.SearchSelect} value=${lookMode} options=${[
+                                    { value: 'light', label: 'حالت روشن' },
+                                    { value: 'dark', label: 'حالت شب' }
+                                ]} onChange=${setLookMode} />
+                            </label>
+                        </div>
+                        <div className="mm-look-section">
+                            <h3>رنگ اصلی و وضعیت</h3>
+                            ${color('brand_color', 'رنگ اصلی')}
+                            ${color('success_color', 'رنگ موفقیت')}
+                            ${color('danger_color', 'رنگ خطر')}
+                            ${color('warn_color', 'رنگ هشدار')}
+                        </div>
+                        <div className="mm-look-section">
+                            <h3>پس‌زمینه و متن</h3>
+                            ${color(modePrefix + 'bg', 'پس‌زمینه صفحه')}
+                            ${color(modePrefix + 'card', 'پس‌زمینه کارت')}
+                            ${color(modePrefix + 'sidebar', 'پس‌زمینه منو')}
+                            ${color(modePrefix + 'header', 'پس‌زمینه نوار بالا')}
+                            ${color(modePrefix + 'text', 'رنگ متن')}
+                            ${color(modePrefix + 'muted', 'رنگ متن کم‌رنگ')}
+                        </div>
+                        <div className="mm-look-section">
+                            <h3>لینک</h3>
+                            ${color(modePrefix + 'link', 'رنگ لینک')}
+                            ${color(modePrefix + 'link_hover', 'رنگ لینک هنگام اشاره')}
+                            ${flag('link_underline', 'لینک زیرخط داشته باشد')}
+                        </div>
+                        <div className="mm-look-section">
+                            <h3>دکمه</h3>
+                            ${color(modePrefix + 'btn_bg', 'پس‌زمینه دکمه')}
+                            ${color(modePrefix + 'btn_text', 'رنگ متن دکمه')}
+                            ${color(modePrefix + 'btn_border', 'رنگ کادر دکمه')}
+                            ${color(modePrefix + 'btn_primary_bg', 'پس‌زمینه دکمه اصلی')}
+                            ${color(modePrefix + 'btn_primary_text', 'رنگ متن دکمه اصلی')}
+                            ${color(modePrefix + 'btn_danger_bg', 'پس‌زمینه دکمه خطر')}
+                            ${color(modePrefix + 'btn_danger_text', 'رنگ متن دکمه خطر')}
+                            <label>گردی دکمه<input className="mm-input" type="number" min="0" max="40" value=${form.radius_btn} onInput=${function (e) { set('radius_btn', e.target.value); }} /></label>
+                        </div>
+                        <div className="mm-look-section">
+                            <h3>کادر و ورودی</h3>
+                            ${color(modePrefix + 'line', 'رنگ کادر')}
+                            ${color(modePrefix + 'input_bg', 'پس‌زمینه ورودی')}
+                            ${color(modePrefix + 'input_text', 'رنگ متن ورودی')}
+                            ${color(modePrefix + 'input_border', 'رنگ کادر ورودی')}
+                            <label>ضخامت کادر<input className="mm-input" type="number" min="0" max="4" value=${form.border_width} onInput=${function (e) { set('border_width', e.target.value); }} /></label>
+                            <label>گردی ورودی<input className="mm-input" type="number" min="0" max="40" value=${form.radius_input} onInput=${function (e) { set('radius_input', e.target.value); }} /></label>
+                            <label>گردی کارت<input className="mm-input" type="number" min="0" max="40" value=${form.radius} onInput=${function (e) { set('radius', e.target.value); }} /></label>
+                            <label>عرض منو<input className="mm-input" type="number" min="220" max="380" value=${form.sidebar_width} onInput=${function (e) { set('sidebar_width', e.target.value); }} /></label>
+                        </div>
+                        <div className="mm-toolbar">
+                            <button className="mm-btn" type="button">نمونه دکمه</button>
+                            <button className="mm-btn mm-btn-primary" type="button">نمونه دکمه اصلی</button>
+                            <button className="mm-btn mm-btn-danger" type="button">نمونه دکمه خطر</button>
+                            <a href="#look-preview">نمونه لینک</a>
+                        </div>
                         <button className="mm-btn mm-btn-primary" onClick=${function () {
                             Api.post('settings', form).then(function () { props.notify('ظاهر پوسته ذخیره شد'); window.location.reload(); }).catch(function (e) { setErr(e.message); });
                         }}>ذخیره</button>

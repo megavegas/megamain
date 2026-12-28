@@ -6,6 +6,7 @@
     var useEffect = React.useEffect;
     var useMemo = React.useMemo;
     var useState = React.useState;
+    var useRef = React.useRef;
 
     function normalize(text) {
         return String(text || '')
@@ -199,6 +200,150 @@
         `;
     }
 
+    var SAMPLE_COLORS = [
+        '#0f172a', '#334155', '#64748b', '#94a3b8', '#e2e8f0', '#ffffff', '#000000', '#111111',
+        '#465fff', '#2563eb', '#0ea5e9', '#0f766e', '#15803d', '#65a30d', '#ca8a04', '#ea580c',
+        '#dc2626', '#e11d48', '#db2777', '#7c3aed', '#1d2939', '#f9fafb', '#fef3c7', '#dbeafe'
+    ];
+
+    function clamp(n, min, max) {
+        return Math.min(max, Math.max(min, n));
+    }
+
+    function hexToRgb(hex) {
+        var value = String(hex || '').replace('#', '');
+        if (value.length === 3) value = value[0] + value[0] + value[1] + value[1] + value[2] + value[2];
+        if (!/^[0-9a-fA-F]{6}$/.test(value)) return { r: 0, g: 0, b: 0 };
+        return {
+            r: parseInt(value.slice(0, 2), 16),
+            g: parseInt(value.slice(2, 4), 16),
+            b: parseInt(value.slice(4, 6), 16)
+        };
+    }
+
+    function rgbToHex(r, g, b) {
+        function part(n) {
+            var hex = clamp(Math.round(n), 0, 255).toString(16);
+            return hex.length === 1 ? '0' + hex : hex;
+        }
+        return '#' + part(r) + part(g) + part(b);
+    }
+
+    function rgbToHsv(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        var max = Math.max(r, g, b), min = Math.min(r, g, b);
+        var d = max - min;
+        var h = 0;
+        if (d) {
+            if (max === r) h = ((g - b) / d) % 6;
+            else if (max === g) h = (b - r) / d + 2;
+            else h = (r - g) / d + 4;
+            h *= 60;
+            if (h < 0) h += 360;
+        }
+        return { h: h, s: max ? d / max : 0, v: max };
+    }
+
+    function hsvToRgb(h, s, v) {
+        var c = v * s;
+        var x = c * (1 - Math.abs((h / 60) % 2 - 1));
+        var m = v - c;
+        var r = 0, g = 0, b = 0;
+        if (h < 60) { r = c; g = x; }
+        else if (h < 120) { r = x; g = c; }
+        else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; }
+        else if (h < 300) { r = x; b = c; }
+        else { r = c; b = x; }
+        return { r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255 };
+    }
+
+    function ColorPicker(props) {
+        var value = /^#[0-9a-fA-F]{6}$/.test(props.value || '') ? props.value.toLowerCase() : '#000000';
+        var rgb = hexToRgb(value);
+        var hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+        var _a = useState(false), open = _a[0], setOpen = _a[1];
+        var _b = useState(hsv), tone = _b[0], setTone = _b[1];
+        var box = useRef(null);
+
+        useEffect(function () {
+            if (!open) return undefined;
+            setTone(rgbToHsv(rgb.r, rgb.g, rgb.b));
+            function close(ev) {
+                if (box.current && !box.current.contains(ev.target)) setOpen(false);
+            }
+            document.addEventListener('mousedown', close);
+            return function () { document.removeEventListener('mousedown', close); };
+        }, [open, value]);
+
+        function emit(next) {
+            var safe = /^#[0-9a-fA-F]{6}$/.test(next) ? next.toLowerCase() : value;
+            props.onChange(safe);
+        }
+
+        function paint(nextTone) {
+            setTone(nextTone);
+            var painted = hsvToRgb(nextTone.h, nextTone.s, nextTone.v);
+            emit(rgbToHex(painted.r, painted.g, painted.b));
+        }
+
+        function pickSquare(ev) {
+            var rect = ev.currentTarget.getBoundingClientRect();
+            var s = clamp((ev.clientX - rect.left) / rect.width, 0, 1);
+            var v = clamp(1 - ((ev.clientY - rect.top) / rect.height), 0, 1);
+            paint({ h: tone.h, s: s, v: v });
+        }
+
+        var hueRgb = hsvToRgb(tone.h, 1, 1);
+        var hueHex = rgbToHex(hueRgb.r, hueRgb.g, hueRgb.b);
+
+        return html`
+            <div className="mm-cp" ref=${box}>
+                <button type="button" className="mm-cp-trigger" onClick=${function () { setOpen(!open); }}>
+                    <span className="mm-cp-swatch" style=${{ background: value }}></span>
+                    <span>${value}</span>
+                </button>
+                ${open ? html`
+                    <div className="mm-cp-pop">
+                        <div className="mm-cp-sv" style=${{ '--mm-cp-hue': hueHex }} onMouseDown=${function (ev) {
+                            var square = ev.currentTarget;
+                            function pick(point) {
+                                var rect = square.getBoundingClientRect();
+                                var s = clamp((point.clientX - rect.left) / rect.width, 0, 1);
+                                var v = clamp(1 - ((point.clientY - rect.top) / rect.height), 0, 1);
+                                paint({ h: tone.h, s: s, v: v });
+                            }
+                            pick(ev);
+                            function move(next) { pick(next); }
+                            function up() {
+                                window.removeEventListener('mousemove', move);
+                                window.removeEventListener('mouseup', up);
+                            }
+                            window.addEventListener('mousemove', move);
+                            window.addEventListener('mouseup', up);
+                        }}>
+                            <i style=${{ left: (tone.s * 100) + '%', top: ((1 - tone.v) * 100) + '%' }}></i>
+                        </div>
+                        <input className="mm-cp-hue" type="range" min="0" max="360" value=${Math.round(tone.h)} onInput=${function (e) {
+                            paint({ h: parseInt(e.target.value, 10) || 0, s: tone.s, v: tone.v });
+                        }} />
+                        <div className="mm-cp-row">
+                            <input className="mm-input" value=${value} onInput=${function (e) { emit(e.target.value); }} />
+                            ${window.EyeDropper ? html`<button type="button" className="mm-btn" onClick=${function () {
+                                new window.EyeDropper().open().then(function (res) { emit(res.sRGBHex); }).catch(function () {});
+                            }}>نمونه‌بردار</button>` : null}
+                        </div>
+                        <div className="mm-cp-samples">
+                            ${SAMPLE_COLORS.map(function (color) {
+                                return html`<button type="button" key=${color} style=${{ background: color }} aria-label=${color} onClick=${function () { emit(color); }}></button>`;
+                            })}
+                        </div>
+                    </div>
+                ` : null}
+            </div>
+        `;
+    }
+
     function Icon(props) {
         return html`<i className=${'fa-light ' + (props.name || 'fa-circle')} aria-hidden="true"></i>`;
     }
@@ -209,6 +354,7 @@
         Badge: Badge,
         Toast: Toast,
         DatePicker: DatePicker,
+        ColorPicker: ColorPicker,
         Icon: Icon,
         faDigits: faDigits,
         latinDigits: latinDigits,

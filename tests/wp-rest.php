@@ -103,6 +103,7 @@ megamain_live_assert($status === 200 && !empty($mm['current']), 'megamain versio
 list($status, $settings) = megamain_rest('GET', '/megamain/v1/settings');
 megamain_live_assert($status === 200 && isset($settings['blogname']), 'settings get');
 megamain_live_assert(!empty($settings['brand_color']) && !empty($settings['menu_mode']), 'admin shell settings');
+megamain_live_assert(!empty($settings['light_link']) && !empty($settings['theme_presets']) && isset($settings['radius_btn']), 'detailed look settings');
 $original_brand = $settings['brand_color'];
 $settings['brand_color'] = '#112233';
 list($status, $saved_settings) = megamain_rest('POST', '/megamain/v1/settings', $settings);

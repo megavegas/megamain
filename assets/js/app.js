@@ -1561,20 +1561,77 @@
     }
 
     function Classic(props) {
+        var triesRef = useRef(0);
+        var timerRef = useRef(0);
+        var _failed = useState(false), failed = _failed[0], setFailed = _failed[1];
+        var _nonce = useState(0), nonce = _nonce[0], setNonce = _nonce[1];
         var src = Api.sameOrigin(props.url);
         try {
             var u = new URL(Api.sameOrigin(props.url), window.location.origin);
             u.searchParams.set('megamain-embed', '1');
             u.searchParams.delete('megamain');
+            if (nonce) u.searchParams.set('mmretry', String(nonce));
             src = u.toString();
         } catch (e) {}
+
+        function frameState(frame) {
+            try {
+                var href = frame.contentWindow.location.href;
+                if (!href || href === 'about:blank') return null;
+                var doc = frame.contentDocument;
+                if (!doc) return false;
+                if (!doc.body) return null;
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function retryFrame() {
+            if (triesRef.current >= 4) {
+                setFailed(true);
+                return;
+            }
+            triesRef.current += 1;
+            setFailed(false);
+            window.clearTimeout(timerRef.current);
+            timerRef.current = window.setTimeout(function () {
+                setNonce(triesRef.current);
+            }, 400 * triesRef.current);
+        }
+
+        useEffect(function () {
+            triesRef.current = 0;
+            setFailed(false);
+            setNonce(0);
+            return function () { window.clearTimeout(timerRef.current); };
+        }, [props.url]);
+
+        useEffect(function () {
+            var timer = window.setTimeout(function () {
+                var frame = document.querySelector('iframe.mm-classic');
+                if (!frame) return;
+                if (frameState(frame) === false) retryFrame();
+            }, 4500);
+            return function () { window.clearTimeout(timer); };
+        }, [src]);
+
         return html`
             <div>
                 <div className="mm-page-title">
                     <h1>${t('classic.title')}</h1>
                     <a className="mm-btn" href=${Api.sameOrigin(props.url) + (String(props.url).indexOf('?') >= 0 ? '&' : '?') + 'megamain=off'}>${t('classic.open')}</a>
                 </div>
-                <iframe className="mm-classic" src=${src} title="classic-admin"></iframe>
+                ${failed ? html`<div className="mm-card mm-classic-fail">${t('classic.failed')} <button type="button" className="mm-btn" onClick=${function () { triesRef.current = 0; retryFrame(); }}>${t('classic.retry')}</button></div>` : null}
+                <iframe key=${src} className="mm-classic" src=${src} title="classic-admin" onLoad=${function (e) {
+                    var state = frameState(e.target);
+                    if (state === true) {
+                        triesRef.current = 0;
+                        setFailed(false);
+                        return;
+                    }
+                    if (state === false) retryFrame();
+                }}></iframe>
             </div>
         `;
     }

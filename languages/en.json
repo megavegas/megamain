@@ -269,6 +269,8 @@
     "companions.open": "Open",
     "classic.title": "Compatible screen",
     "classic.open": "Open classic",
+    "classic.failed": "This screen could not be opened.",
+    "classic.retry": "Try again",
     "shell.fallback": "This page opens inside the React shell.",
     "ui.search_select": "Search and select…",
     "ui.no_match": "No matches",

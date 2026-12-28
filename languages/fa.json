@@ -269,6 +269,8 @@
     "companions.open": "باز کردن",
     "classic.title": "صفحه سازگار",
     "classic.open": "باز کردن کلاسیک",
+    "classic.failed": "این صفحه باز نشد.",
+    "classic.retry": "تلاش دوباره",
     "shell.fallback": "این صفحه داخل پوسته React باز می‌شود.",
     "ui.search_select": "جستجو و انتخاب…",
     "ui.no_match": "موردی پیدا نشد",

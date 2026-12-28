@@ -269,6 +269,8 @@
     "companions.open": "Ouvrir",
     "classic.title": "Écran compatible",
     "classic.open": "Ouvrir le classique",
+    "classic.failed": "Cet écran n'a pas pu être ouvert.",
+    "classic.retry": "Réessayer",
     "shell.fallback": "Cette page s’ouvre dans le thème React.",
     "ui.search_select": "Rechercher et choisir…",
     "ui.no_match": "Aucun résultat",

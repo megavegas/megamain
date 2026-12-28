@@ -41,6 +41,9 @@ megamain_assert(is_readable($root . '/modules/posts/module.php'), 'posts module'
 megamain_assert(is_readable($root . '/modules/updates/module.php'), 'updates module');
 $app = file_get_contents($root . '/assets/js/app.js');
 megamain_assert(strpos($app, 'mm-overlay') !== false && strpos($app, 'setNavOpen(false)') !== false, 'overlay click closes menu');
+megamain_assert(strpos($app, 'classic.retry') !== false && strpos($app, 'megamain-embed') !== false, 'compatible screen retries framed admin');
+$adminPhp = file_get_contents($root . '/includes/class-megamain-admin.php');
+megamain_assert(strpos($adminPhp, "frame-ancestors 'self'") !== false && strpos($adminPhp, 'catch_framed_admin') !== false, 'admin frames stay allowed');
 $fa = file_get_contents($root . '/languages/fa.json');
 $en = file_get_contents($root . '/languages/en.json');
 megamain_assert(strpos($app, "t('app.updates')") !== false && strpos($fa, 'بروزرسانی') !== false, 'updates ui');

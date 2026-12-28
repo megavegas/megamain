@@ -501,6 +501,13 @@ html.dark .mm-media-item img {
     border-radius: var(--mm-radius);
     background: var(--mm-card);
 }
+.mm-classic-fail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
 
 .mm-toast {
     position: fixed;

@@ -269,6 +269,8 @@
     "companions.open": "Открыть",
     "classic.title": "Совместимый экран",
     "classic.open": "Открыть классику",
+    "classic.failed": "Не удалось открыть этот экран.",
+    "classic.retry": "Повторить",
     "shell.fallback": "Эта страница открывается в React-оболочке.",
     "ui.search_select": "Найти и выбрать…",
     "ui.no_match": "Ничего не найдено",

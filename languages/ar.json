@@ -269,6 +269,8 @@
     "companions.open": "فتح",
     "classic.title": "شاشة متوافقة",
     "classic.open": "فتح الكلاسيكي",
+    "classic.failed": "تعذر فتح هذه الشاشة.",
+    "classic.retry": "إعادة المحاولة",
     "shell.fallback": "تُفتح هذه الصفحة داخل قالب React.",
     "ui.search_select": "ابحث واختر…",
     "ui.no_match": "لا توجد نتائج",

@@ -32,6 +32,50 @@ class MegaMain_Admin
         add_filter('wp_redirect', array($this, 'embed_redirect'), 99);
         add_action('wp_ajax_megamain_keepalive', array($this, 'keepalive'));
         add_action('admin_init', array($this, 'deny_classic_for_non_admin'), 1);
+        add_action('admin_init', array($this, 'allow_admin_frames'), 0);
+        add_action('admin_init', array($this, 'catch_framed_admin'), 2);
+    }
+
+    public function allow_admin_frames()
+    {
+        if (headers_sent()) {
+            return;
+        }
+        header('X-Frame-Options: SAMEORIGIN');
+        header("Content-Security-Policy: frame-ancestors 'self';");
+    }
+
+    public function framed_request()
+    {
+        $dest = isset($_SERVER['HTTP_SEC_FETCH_DEST']) ? strtolower(sanitize_text_field(wp_unslash($_SERVER['HTTP_SEC_FETCH_DEST']))) : '';
+        return $dest === 'iframe' || $dest === 'frame';
+    }
+
+    public function catch_framed_admin()
+    {
+        if (!$this->framed_request() || isset($_GET['megamain-embed'])) {
+            return;
+        }
+        if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
+            return;
+        }
+        if (!is_admin() || wp_doing_ajax()) {
+            return;
+        }
+        $uri = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '';
+        $path = (string) wp_parse_url($uri, PHP_URL_PATH);
+        $query = (string) wp_parse_url($uri, PHP_URL_QUERY);
+        if ($path === '' || strpos($path, '/wp-admin') === false) {
+            return;
+        }
+        $host = !empty($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
+        if ($host === '') {
+            return;
+        }
+        $scheme = is_ssl() ? 'https://' : 'http://';
+        $target = $scheme . $host . $path . ($query !== '' ? '?' . $query : '');
+        wp_safe_redirect(add_query_arg('megamain-embed', '1', $target));
+        exit;
     }
 
     public function register_menu()
@@ -95,7 +139,7 @@ class MegaMain_Admin
         if (isset($_GET['megamain']) && sanitize_key(wp_unslash($_GET['megamain'])) === 'off') {
             return false;
         }
-        if (isset($_GET['megamain-embed'])) {
+        if ($this->embed_request() || $this->framed_request()) {
             return false;
         }
         if (MegaMain_Builders::is_editor_request()) {
@@ -130,7 +174,7 @@ class MegaMain_Admin
 
     public function embed_request()
     {
-        return isset($_GET['megamain-embed']) || isset($_POST['megamain-embed']);
+        return isset($_GET['megamain-embed']) || isset($_POST['megamain-embed']) || $this->framed_request();
     }
 
     public function embed_redirect($url)
@@ -143,7 +187,7 @@ class MegaMain_Admin
 
     public function embed_assets()
     {
-        if (!isset($_GET['megamain-embed'])) {
+        if (!$this->embed_request()) {
             return;
         }
         wp_enqueue_style('megamain-embed', MegaMain_Assets::url('assets/css/embed.css'), array(), MEGAMAIN_VERSION);
@@ -152,7 +196,7 @@ class MegaMain_Admin
 
     public function embed_body_class($classes)
     {
-        if (isset($_GET['megamain-embed'])) {
+        if ($this->embed_request()) {
             $classes .= ' megamain-embed';
         }
         return $classes;
@@ -201,6 +245,10 @@ class MegaMain_Admin
         );
 
         nocache_headers();
+        if (!headers_sent()) {
+            header('X-Frame-Options: SAMEORIGIN');
+            header("Content-Security-Policy: frame-ancestors 'self';");
+        }
         header('Content-Type: text/html; charset=' . get_bloginfo('charset'));
         $dir = $rtl ? 'rtl' : 'ltr';
         $lang = esc_attr(str_replace('_', '-', $locale));

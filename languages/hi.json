@@ -269,6 +269,8 @@
     "companions.open": "खोलें",
     "classic.title": "संगत स्क्रीन",
     "classic.open": "क्लासिक खोलें",
+    "classic.failed": "यह स्क्रीन नहीं खुल सकी.",
+    "classic.retry": "फिर कोशिश करें",
     "shell.fallback": "यह पृष्ठ React शेल में खुलता है।",
     "ui.search_select": "खोजें और चुनें…",
     "ui.no_match": "कोई परिणाम नहीं",

@@ -269,6 +269,8 @@
     "companions.open": "کھولیں",
     "classic.title": "مطابق اسکرین",
     "classic.open": "کلاسک کھولیں",
+    "classic.failed": "یہ اسکرین نہیں کھل سکی۔",
+    "classic.retry": "دوبارہ کوشش کریں",
     "shell.fallback": "یہ صفحہ React شیل میں کھلتا ہے۔",
     "ui.search_select": "تلاش کریں اور منتخب کریں…",
     "ui.no_match": "کوئی نتیجہ نہیں",

@@ -3,7 +3,7 @@
  * Plugin Name:       MegaMain
  * Plugin URI:        https://github.com/megavegas/megamain
  * Description:       Turns the WordPress admin into a React TailAdmin shell and runs admin work through the REST API.
- * Version:           1.7.2
+ * Version:           1.7.3
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            megavegas
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('MEGAMAIN_VERSION', '1.7.2');
+define('MEGAMAIN_VERSION', '1.7.3');
 define('MEGAMAIN_FILE', __FILE__);
 define('MEGAMAIN_DIR', plugin_dir_path(__FILE__));
 define('MEGAMAIN_URL', plugin_dir_url(__FILE__));

@@ -4,7 +4,7 @@ Tags: admin, dashboard, react, tailadmin, rest-api
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.7.2
+Stable tag: 1.7.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. پیشخوان را باز کنید.
 
 == Changelog ==
+
+= 1.7.3 =
+* کلیک روی لایه تیره و محو پشت منو، منو را می‌بندد
 
 = 1.7.2 =
 * نوشتار فارسی و عربی در همه زبان‌های پنل با قلم ایران‌سنس نمایش داده می‌شود

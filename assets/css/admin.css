@@ -16,14 +16,14 @@
 }
 
 html.dark {
-    --mm-brand-soft: rgba(70, 95, 255, 0.16);
-    --mm-bg: #0c111d;
-    --mm-card: #111827;
-    --mm-text: #f9fafb;
-    --mm-muted: #98a2b3;
-    --mm-line: #1f2937;
-    --mm-sidebar: #111827;
-    --mm-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --mm-brand-soft: #1a1a1a;
+    --mm-bg: #000000;
+    --mm-card: #0a0a0a;
+    --mm-text: #f5f5f5;
+    --mm-muted: #a3a3a3;
+    --mm-line: #262626;
+    --mm-sidebar: #000000;
+    --mm-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
 * { box-sizing: border-box; }
@@ -80,7 +80,7 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(16, 24, 40, 0.45);
+    background: rgba(0, 0, 0, 0.6);
     z-index: 30;
 }
 
@@ -347,6 +347,29 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     padding: 6px 6px 2px !important;
 }
 
+html.dark .mm-tinymce-wrap .mce-toolbar-grp {
+    background: #0a0a0a !important;
+}
+
+html.dark .mm-tinymce-wrap .mce-btn,
+html.dark .mm-tinymce-wrap .mce-btn button,
+html.dark .mm-tinymce-wrap .mce-listbox button,
+html.dark .mm-tinymce-wrap .mce-open {
+    background: #111111 !important;
+    color: #f5f5f5 !important;
+    border-color: #262626 !important;
+}
+
+html.dark .mm-tinymce-wrap .mce-ico,
+html.dark .mm-tinymce-wrap .megao-mce-ico,
+html.dark .mm-tinymce-wrap .mce-txt,
+html.dark .mm-tinymce-wrap .mce-caret,
+html.dark .mm-tinymce-wrap .mce-ico::before,
+html.dark .mm-tinymce-wrap .megao-mce-ico::before,
+html.dark .mm-tinymce-wrap .mce-caret::before {
+    color: #f5f5f5 !important;
+}
+
 .mm-tinymce-wrap .mce-toolbar .mce-btn-group {
     margin: 2px 3px 6px !important;
 }
@@ -404,6 +427,10 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     background: #e5e7eb;
 }
 
+html.dark .mm-media-item img {
+    background: #171717;
+}
+
 .mm-media-item div { padding: 8px; font-size: 13px; }
 
 .mm-classic {
@@ -418,7 +445,7 @@ html[dir="rtl"] .mm-sidebar { transform: translateX(105%); }
     position: fixed;
     bottom: 18px;
     inset-inline-start: 18px;
-    background: #101828;
+    background: #171717;
     color: #fff;
     padding: 10px 14px;
     border-radius: 10px;

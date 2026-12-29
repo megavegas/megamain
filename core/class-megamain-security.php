@@ -70,6 +70,9 @@ class MegaMain_Security
             return $result;
         }
         MegaMain_I18n::use_admin_locale();
+        if (self::is_public_release_request()) {
+            return $result;
+        }
         if (!is_user_logged_in()) {
             return new WP_Error('megamain_auth', MegaMain_I18n::t('rest.login'), array('status' => 401));
         }
@@ -85,6 +88,9 @@ class MegaMain_Security
         $route = $request instanceof WP_REST_Request ? (string) $request->get_route() : '';
         if (strpos($route, '/megamain/v1') === 0) {
             MegaMain_I18n::use_admin_locale();
+            if (MegaMain_Updater::is_public_route($route)) {
+                return $result;
+            }
             if (!self::is_admin_user()) {
                 return new WP_Error('megamain_forbidden', MegaMain_I18n::t('rest.admin_only'), array('status' => is_user_logged_in() ? 403 : 401));
             }
@@ -126,6 +132,12 @@ class MegaMain_Security
             wp_safe_redirect(home_url('/'));
             exit;
         }
+    }
+
+    public static function is_public_release_request()
+    {
+        $uri = isset($_SERVER['REQUEST_URI']) ? (string) wp_unslash($_SERVER['REQUEST_URI']) : '';
+        return strpos($uri, '/megamain/v1/release') !== false || strpos($uri, 'rest_route=/megamain/v1/release') !== false;
     }
 
     public static function is_megamain_rest()

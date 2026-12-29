@@ -4,7 +4,7 @@ Tags: admin, dashboard, react, tailadmin, rest-api
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.7.6
+Stable tag: 1.7.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. پیشخوان را باز کنید.
 
 == Changelog ==
+
+= 1.7.7 =
+* بروزرسانی خودکار از megashell.ir انجام می‌شود و ریپوی خصوصی هم خوانده می‌شود
 
 = 1.7.6 =
 * ویرایشگر و فهرست نوشته، برگه و دسته با زبان و پرچم‌های megaTran هماهنگ شد

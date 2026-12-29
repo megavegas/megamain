@@ -1422,6 +1422,7 @@
         var _d = useState([]), companions = _d[0], setCompanions = _d[1];
         var _e = useState('shell'), tab = _e[0], setTab = _e[1];
         var _f = useState(document.documentElement.classList.contains('dark') ? 'dark' : 'light'), lookMode = _f[0], setLookMode = _f[1];
+        var _g = useState(''), token = _g[0], setToken = _g[1];
         useEffect(function () {
             Api.get('settings').then(setForm).catch(function (e) { setErr(e.message); });
             Api.get('megamain').then(setStatus).catch(function (e) { setErr(e.message); });
@@ -1635,6 +1636,13 @@
                         <div className="mm-hint">${t('updates.git', { version: status.remote || t('updates.unknown') })}</div>
                         <div className="mm-hint">${t('updates.checked', { time: status.checked_at || '—' })}</div>
                         ${status.error ? html`<div className="mm-hint">${status.error}</div>` : null}
+                        ${status.hub ? html`<div className="mm-form" style=${{ marginTop: '12px' }}>
+                            <label>${t('updates.token')}<input className="mm-input" type="password" value=${token} onInput=${function (e) { setToken(e.target.value); }} autocomplete="off" /></label>
+                            <div className="mm-hint">${status.github_ready ? t('updates.token_ready') : t('updates.token_missing')}</div>
+                            <button className="mm-btn" onClick=${function () {
+                                Api.post('megamain/token', { token: token }).then(function (res) { setStatus(res); setToken(''); props.notify(t('updates.token_saved')); }).catch(function (e) { setErr(e.message); });
+                            }}>${t('updates.token_save')}</button>
+                        </div>` : null}
                         <div className="mm-toolbar" style=${{ marginTop: '12px' }}>
                             <button className="mm-btn" onClick=${function () {
                                 Api.post('megamain/check', {}).then(setStatus).catch(function (e) { setErr(e.message); });

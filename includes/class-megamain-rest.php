@@ -931,6 +931,18 @@ class MegaMain_Rest
         return rest_ensure_response(MegaMain_Updater::status(true));
     }
 
+    public function megamain_token(WP_REST_Request $request)
+    {
+        if (!MegaMain_Updater::is_hub()) {
+            return new WP_Error('megamain_hub', MegaMain_I18n::t('rest.admin_only'), array('status' => 403));
+        }
+        $token = (string) $request->get_param('token');
+        if (!MegaMain_Updater::save_github_token($token)) {
+            return new WP_Error('megamain_token', MegaMain_I18n::t('updates.token_bad'), array('status' => 400));
+        }
+        return rest_ensure_response(MegaMain_Updater::status(true));
+    }
+
     public function megamain_update()
     {
         if (!MegaMain_Updater::has_update(true)) {

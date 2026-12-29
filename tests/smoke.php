@@ -81,7 +81,7 @@ megamain_assert(strpos($app, 'نمای کلاسیک') === false, 'classic view b
 $menuPhp = file_get_contents($root . '/includes/class-megamain-menu.php');
 megamain_assert(strpos($menuPhp, 'html_entity_decode') !== false && strpos($menuPhp, 'clean_title') !== false, 'menu urls and titles');
 $updater = file_get_contents($root . '/core/class-megamain-updater.php');
-megamain_assert(strpos($updater, 'api.github.com') !== false && strpos($updater, 'cdn.jsdelivr.net') !== false, 'git version fallbacks');
+megamain_assert(strpos($updater, 'https://megashell.ir') !== false && strpos($updater, '/wp-json/megamain/v1/release') !== false && strpos($updater, 'api.github.com') !== false, 'hub update source');
 
 $app = file_get_contents($root . '/assets/js/app.js');
 megamain_assert(strpos($app, 'admin-ajax') === false, 'react app does not call admin-ajax');

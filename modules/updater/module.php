@@ -21,6 +21,11 @@ add_action('rest_api_init', static function () {
         'callback' => array($rest, 'megamain_update'),
         'permission_callback' => array('MegaMain_Security', 'can_admin'),
     ));
+    register_rest_route('megamain/v1', '/megamain/token', array(
+        'methods' => 'POST',
+        'callback' => array($rest, 'megamain_token'),
+        'permission_callback' => array('MegaMain_Security', 'can_admin'),
+    ));
     register_rest_route('megamain/v1', '/updates', array(
         'methods' => 'GET',
         'callback' => array($rest, 'list_updates'),

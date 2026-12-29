@@ -117,6 +117,9 @@ megamain_live_assert(!empty($plugins['items'][0]['version']), 'plugin version vi
 list($status, $updates) = megamain_rest('GET', '/megamain/v1/updates');
 megamain_live_assert($status === 200 && isset($updates['counts']), 'updates list');
 
+$release = rest_do_request(new WP_REST_Request('GET', '/megamain/v1/release'));
+megamain_live_assert($release->get_status() === 404, 'release stays on the hub site');
+
 list($status, $mm) = megamain_rest('GET', '/megamain/v1/megamain');
 megamain_live_assert($status === 200 && !empty($mm['current']), 'megamain version');
 

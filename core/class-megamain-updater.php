@@ -1,6 +1,6 @@
 <?php
 /**
- * Self-update from the public GitHub repository when VERSION changes.
+ * Self-update from megashell.ir. The hub site reads the Git repository.
  *
  * @package MegaMain
  */
@@ -12,9 +12,11 @@ if (!defined('ABSPATH')) {
 class MegaMain_Updater
 {
     const REPO = 'megavegas/megamain';
+    const HUB = 'https://megashell.ir';
     const CACHE_KEY = 'megamain_github_remote';
     const LOCK_KEY = 'megamain_updating';
     const CRON_HOOK = 'megamain_cron_update';
+    const TOKEN_OPTION = 'megamain_github_token';
 
     public static function boot()
     {
@@ -28,12 +30,42 @@ class MegaMain_Updater
         add_action('admin_init', array(__CLASS__, 'maybe_auto_update'));
         add_action('init', array(__CLASS__, 'maybe_auto_update'), 20);
         add_action('upgrader_process_complete', array(__CLASS__, 'clear_cache'));
+        add_action('rest_api_init', array(__CLASS__, 'register_release_routes'));
 
         $event = function_exists('wp_get_scheduled_event') ? wp_get_scheduled_event(self::CRON_HOOK) : false;
         if (!$event || empty($event->schedule) || $event->schedule !== 'hourly') {
             wp_clear_scheduled_hook(self::CRON_HOOK);
             wp_schedule_event(time() + 60, 'hourly', self::CRON_HOOK);
         }
+    }
+
+    public static function register_release_routes()
+    {
+        register_rest_route('megamain/v1', '/release', array(
+            'methods' => 'GET',
+            'callback' => array(__CLASS__, 'release_info'),
+            'permission_callback' => '__return_true',
+        ));
+        register_rest_route('megamain/v1', '/release/package', array(
+            'methods' => 'GET',
+            'callback' => array(__CLASS__, 'release_package'),
+            'permission_callback' => '__return_true',
+        ));
+    }
+
+    public static function is_public_route($route)
+    {
+        $route = (string) $route;
+        return $route === '/megamain/v1/release' || $route === '/megamain/v1/release/package';
+    }
+
+    public static function is_hub()
+    {
+        $host = strtolower((string) wp_parse_url(home_url('/'), PHP_URL_HOST));
+        if (strpos($host, 'www.') === 0) {
+            $host = substr($host, 4);
+        }
+        return $host === 'megashell.ir';
     }
 
     public static function current_version()
@@ -48,6 +80,30 @@ class MegaMain_Updater
         return MEGAMAIN_VERSION;
     }
 
+    public static function github_token()
+    {
+        if (defined('MEGAMAIN_GITHUB_TOKEN') && MEGAMAIN_GITHUB_TOKEN) {
+            return trim((string) MEGAMAIN_GITHUB_TOKEN);
+        }
+        return trim((string) get_option(self::TOKEN_OPTION, ''));
+    }
+
+    public static function save_github_token($token)
+    {
+        $token = trim((string) $token);
+        if ($token === '') {
+            delete_option(self::TOKEN_OPTION);
+            self::clear_cache();
+            return true;
+        }
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $token) || strlen($token) < 20) {
+            return false;
+        }
+        update_option(self::TOKEN_OPTION, $token, false);
+        self::clear_cache();
+        return true;
+    }
+
     public static function remote($force = false)
     {
         if (!$force) {
@@ -56,7 +112,7 @@ class MegaMain_Updater
                 return !empty($cached['version']) ? $cached : null;
             }
         }
-        $version = self::fetch_remote_version();
+        $version = self::is_hub() ? self::fetch_github_version() : self::fetch_hub_version();
         if (!preg_match('/^\d+\.\d+\.\d+$/', $version)) {
             set_transient(self::CACHE_KEY, array(
                 'version' => '',
@@ -93,11 +149,11 @@ class MegaMain_Updater
         }
         $basename = plugin_basename(MEGAMAIN_FILE);
         $item = (object) array(
-            'id' => 'github.com/' . self::REPO,
+            'id' => self::HUB,
             'slug' => 'megamain',
             'plugin' => $basename,
             'new_version' => $remote['version'],
-            'url' => 'https://github.com/' . self::REPO,
+            'url' => self::HUB . '/megamain/',
             'package' => $remote['package'],
         );
         if (version_compare($remote['version'], self::current_version(), '>')) {
@@ -124,7 +180,7 @@ class MegaMain_Updater
             'slug' => 'megamain',
             'version' => $remote['version'],
             'download_link' => $remote['package'],
-            'homepage' => 'https://github.com/' . self::REPO,
+            'homepage' => self::HUB . '/megamain/',
         );
     }
 
@@ -162,7 +218,7 @@ class MegaMain_Updater
     public static function github_headers($args, $url)
     {
         $host = strtolower((string) wp_parse_url((string) $url, PHP_URL_HOST));
-        $allowed = array('github.com', 'api.github.com', 'raw.githubusercontent.com', 'codeload.github.com', 'cdn.jsdelivr.net');
+        $allowed = array('github.com', 'api.github.com', 'raw.githubusercontent.com', 'codeload.github.com', 'megashell.ir', 'www.megashell.ir');
         if (!in_array($host, $allowed, true)) {
             return $args;
         }
@@ -171,6 +227,10 @@ class MegaMain_Updater
         }
         $args['headers']['User-Agent'] = 'MegaMain/' . self::current_version() . '; ' . home_url('/');
         $args['timeout'] = max(20, (int) (isset($args['timeout']) ? $args['timeout'] : 20));
+        $token = self::github_token();
+        if ($token !== '' && in_array($host, array('github.com', 'api.github.com', 'raw.githubusercontent.com', 'codeload.github.com'), true)) {
+            $args['headers']['Authorization'] = 'Bearer ' . $token;
+        }
         return $args;
     }
 
@@ -216,8 +276,10 @@ class MegaMain_Updater
             'remote' => $remote ? $remote['version'] : '',
             'update_available' => (bool) self::has_update(false),
             'checked_at' => $checked ? MegaMain_Jalali::format_timestamp($checked, true) : '',
-            'repo' => 'https://github.com/' . self::REPO,
+            'repo' => self::HUB,
             'auto_update' => MegaMain_Plugin::settings()['auto_update'],
+            'hub' => self::is_hub(),
+            'github_ready' => self::github_token() !== '',
             'error' => $remote ? '' : MegaMain_I18n::t('rest.git_failed'),
         );
     }
@@ -277,14 +339,74 @@ class MegaMain_Updater
         self::clear_cache();
     }
 
-    private static function fetch_remote_version()
+    public static function release_info()
+    {
+        if (!self::is_hub()) {
+            return new WP_Error('megamain_hub', 'Not found.', array('status' => 404));
+        }
+        self::refresh_hub_from_github();
+        return rest_ensure_response(array(
+            'name' => 'MegaMain',
+            'slug' => 'megamain',
+            'version' => self::current_version(),
+            'package' => rest_url('megamain/v1/release/package'),
+            'homepage' => self::HUB . '/megamain/',
+        ));
+    }
+
+    public static function release_package()
+    {
+        if (!self::is_hub()) {
+            return new WP_Error('megamain_hub', 'Not found.', array('status' => 404));
+        }
+        if (get_transient(self::LOCK_KEY)) {
+            return new WP_Error('megamain_updating', MegaMain_I18n::t('rest.updating'), array('status' => 503));
+        }
+        $zip = self::build_package();
+        if ($zip === '' || !is_readable($zip)) {
+            return new WP_Error('megamain_package', 'Package unavailable.', array('status' => 500));
+        }
+        nocache_headers();
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="megamain-' . self::current_version() . '.zip"');
+        header('Content-Length: ' . (string) filesize($zip));
+        readfile($zip);
+        exit;
+    }
+
+    private static function refresh_hub_from_github()
+    {
+        if (!self::is_hub() || get_transient(self::LOCK_KEY)) {
+            return;
+        }
+        $stamp = (int) get_transient('megamain_hub_pull');
+        if ($stamp > 0 && (time() - $stamp) < 2 * MINUTE_IN_SECONDS) {
+            return;
+        }
+        set_transient('megamain_hub_pull', time(), 2 * MINUTE_IN_SECONDS);
+        if (self::has_update(true)) {
+            self::run_upgrade();
+        }
+    }
+
+    private static function fetch_hub_version()
+    {
+        $body = self::fetch_text(self::HUB . '/wp-json/megamain/v1/release?t=' . time());
+        $json = json_decode($body, true);
+        if (!is_array($json) || empty($json['version'])) {
+            return '';
+        }
+        $version = trim((string) $json['version']);
+        return preg_match('/^\d+\.\d+\.\d+$/', $version) ? $version : '';
+    }
+
+    private static function fetch_github_version()
     {
         $bust = (string) time();
         $sources = array(
-            'https://raw.githubusercontent.com/' . self::REPO . '/main/VERSION?t=' . $bust,
             'https://api.github.com/repos/' . self::REPO . '/contents/VERSION?ref=main',
-            'https://cdn.jsdelivr.net/gh/' . self::REPO . '@main/VERSION?t=' . $bust,
-            'https://raw.githubusercontent.com/' . self::REPO . '/main/megamain.php?t=' . $bust,
+            'https://raw.githubusercontent.com/' . self::REPO . '/main/VERSION?t=' . $bust,
+            'https://api.github.com/repos/' . self::REPO . '/contents/megamain.php?ref=main',
         );
         $best = '';
         foreach ($sources as $url) {
@@ -313,10 +435,16 @@ class MegaMain_Updater
 
     private static function package_urls()
     {
-        return array(
-            'https://codeload.github.com/' . self::REPO . '/zip/refs/heads/main',
-            'https://github.com/' . self::REPO . '/archive/refs/heads/main.zip',
-        );
+        if (!self::is_hub()) {
+            return array(self::HUB . '/wp-json/megamain/v1/release/package');
+        }
+        $urls = array();
+        if (self::github_token() !== '') {
+            $urls[] = 'https://api.github.com/repos/' . self::REPO . '/zipball/main';
+        }
+        $urls[] = 'https://codeload.github.com/' . self::REPO . '/zip/refs/heads/main';
+        $urls[] = 'https://github.com/' . self::REPO . '/archive/refs/heads/main.zip';
+        return $urls;
     }
 
     private static function package_url()
@@ -327,17 +455,77 @@ class MegaMain_Updater
 
     private static function fetch_text($url)
     {
+        $headers = array(
+            'User-Agent' => 'MegaMain/' . self::current_version(),
+            'Accept' => 'application/vnd.github+json, application/json, text/plain, */*',
+        );
+        $token = self::github_token();
+        $host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
+        if ($token !== '' && in_array($host, array('api.github.com', 'raw.githubusercontent.com'), true)) {
+            $headers['Authorization'] = 'Bearer ' . $token;
+        }
         $response = wp_remote_get($url, array(
             'timeout' => 20,
-            'headers' => array(
-                'User-Agent' => 'MegaMain/' . self::current_version(),
-                'Accept' => 'application/vnd.github+json, text/plain, */*',
-            ),
+            'headers' => $headers,
         ));
         if (is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200) {
             return '';
         }
         return (string) wp_remote_retrieve_body($response);
+    }
+
+    private static function build_package()
+    {
+        if (!class_exists('ZipArchive')) {
+            return '';
+        }
+        $dir = trailingslashit(get_temp_dir()) . 'megamain-release';
+        if (!is_dir($dir)) {
+            wp_mkdir_p($dir);
+        }
+        $zip_path = $dir . '/megamain-' . self::current_version() . '.zip';
+        if (is_readable($zip_path) && filesize($zip_path) > 0 && (time() - filemtime($zip_path)) < 10 * MINUTE_IN_SECONDS) {
+            return $zip_path;
+        }
+        $tmp = $zip_path . '.tmp';
+        $archive = new ZipArchive();
+        if ($archive->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            return '';
+        }
+        $root = untrailingslashit(MEGAMAIN_DIR);
+        $skip = array('/.git/', '/.github/', '/tests/', '/node_modules/');
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST
+        );
+        foreach ($iterator as $file) {
+            $path = str_replace('\\', '/', $file->getPathname());
+            $rel = ltrim(substr($path, strlen(str_replace('\\', '/', $root))), '/');
+            $check = $file->isDir() ? '/' . $rel . '/' : '/' . $rel;
+            $excluded = false;
+            foreach ($skip as $needle) {
+                if (strpos($check, $needle) !== false) {
+                    $excluded = true;
+                    break;
+                }
+            }
+            if ($excluded || $rel === '') {
+                continue;
+            }
+            $local = 'megamain/' . $rel;
+            if ($file->isDir()) {
+                $archive->addEmptyDir($local);
+            } else {
+                $archive->addFile($file->getPathname(), $local);
+            }
+        }
+        $archive->close();
+        if (is_readable($tmp) && filesize($tmp) > 0) {
+            @rename($tmp, $zip_path);
+        } else {
+            @unlink($tmp);
+        }
+        return is_readable($zip_path) ? $zip_path : '';
     }
 
     private static function is_our_upgrade($hook_extra)
